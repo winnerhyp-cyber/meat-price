@@ -75,7 +75,15 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .ctb{font-size:9.5px}.ctb th{font-size:8.5px;padding:3px 5px}.ctb td{padding:3px 5px}
   .ctb td.mn b{font-size:10.5px}.ctb td.mx{font-size:9.5px}.ctb td.n .pl{font-size:10px}
   .ctb td.mn em,.ctb td.mx em{font-size:7.5px}.ctb tr{break-inside:avoid}.ctb td.w .pb{font-size:8.5px}
-  #cso{column-count:2;column-gap:6mm;column-rule:1px solid #e3ded6}.ct-sec{margin:0 0 8px;break-inside:auto}
+  #cso{column-count:2;column-gap:5mm;column-rule:1px solid #e3ded6}.ct-sec{margin:0 0 5px;break-inside:auto}
+  .ctb th{padding:1px 4px;font-size:8px}.ctb td{padding:1px 4px;line-height:1.12}
+  .ctb td.mn b{font-size:10px}.ctb td.mx{font-size:9px}.ctb td.n .pl{font-size:9.5px}
+  .ctb td.mn em,.ctb td.mx em{font-size:7px;line-height:1.05;margin-top:0}
+  .ctb tr.gr td{padding:1px 4px;font-size:8px}.ctb td.w .pb{font-size:7.5px;padding:0 3px}
+  .ct-h{padding:1px 0;margin:0 0 2px!important;font-size:11.5px}.ct-h .d,.ct-h .av{font-size:9px}
+  .ct-top{margin-bottom:3px}.ct-top .sec-t{margin:0!important;font-size:12px}
+  .pbar{display:flex;align-items:center;gap:8px;border:1px solid #8b2e2e;border-radius:6px;padding:2px 8px;margin:0 0 5px;font-size:9px;line-height:1.35;break-inside:avoid}
+  .pbar .qr{width:13mm;height:13mm;flex:none}.pbar b{font-size:11px}.pbar .cp{color:#8b2e2e;font-weight:800}
 }
 
 /* 종류 버튼: 넓은 화면은 줄바꿈해서 모두 보이게 */
@@ -1036,7 +1044,7 @@ const pmin=(c,d,p)=>{if(!d)return null;let lo=null;for(const g of D.info[c].grad
 function viewCats(v){
   if(CS.cat&&CS.cat!=="*fav"&&!D.info[CS.cat])CS.cat="";
   v.innerHTML=`<div class="ct-top"><div class="sec-t" style="margin:4px 0 0">📋 금천미트 단가표 <small>${CS.cat==="*fav"?"★ 즐겨찾기":CS.cat||"전체"} · Kg당 원</small></div>${CS.cat==="*fav"&&favs().length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}<button class="btn noprint" id="csp"><svg class="i"><use href="#i-print"/></svg>인쇄</button></div>
-    <div class="pronly">${contactBlock()}</div>
+    <div class="pronly">${printBar()}</div>
     <div class="chips ct-chips"><a href="#" data-cs="" class="${!CS.cat?"on":""}">전체보기</a><a href="#" data-cs="*fav" class="${CS.cat==="*fav"?"on":""}">★ 즐겨찾기</a>${D.cats.map(k=>`<a href="#" data-cs="${esc(k)}" class="${k===CS.cat?"on":""}"><span class="dot" style="background:${meta(k).c}"></span>${esc(k)}</a>`).join("")}</div>
     <div id="cso"></div>
     <div class="note">굵은 숫자가 Kg당 <b>최저가</b>, 회색이 최고가예요(등급 중 가장 싼 값 / 가장 비싼 값). 오른쪽은 최저가의 ${GCL()} 변동이에요. 부위를 누르면 등급별 가격을 볼 수 있어요.</div>`;
@@ -1311,7 +1319,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ik]");if(!
 
 // ───────────────────────── 연락처 QR ─────────────────────────
 const QR_SVG=`<svg class="qr" viewBox="0 0 29 29" shape-rendering="crispEdges" role="img" aria-label="전화 연결 QR 코드"><rect width="100%" height="100%" fill="#fff"/><path d="M2 2h7v1h-7zM10 2h1v1h-1zM12 2h3v1h-3zM20 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM13 3h2v1h-2zM18 3h1v1h-1zM20 3h1v1h-1zM26 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM11 4h1v1h-1zM15 4h1v1h-1zM17 4h2v1h-2zM20 4h1v1h-1zM22 4h3v1h-3zM26 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM16 5h3v1h-3zM20 5h1v1h-1zM22 5h3v1h-3zM26 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM15 6h2v1h-2zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h3v1h-3zM26 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h8v1h-8zM20 7h1v1h-1zM26 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h7v1h-7zM10 9h2v1h-2zM13 9h2v1h-2zM16 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM8 10h3v1h-3zM12 10h1v1h-1zM14 10h4v1h-4zM19 10h5v1h-5zM26 10h1v1h-1zM3 11h1v1h-1zM7 11h1v1h-1zM9 11h2v1h-2zM12 11h3v1h-3zM19 11h1v1h-1zM21 11h4v1h-4zM4 12h3v1h-3zM8 12h1v1h-1zM15 12h3v1h-3zM21 12h4v1h-4zM2 13h1v1h-1zM9 13h3v1h-3zM13 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM23 13h2v1h-2zM3 14h2v1h-2zM6 14h1v1h-1zM8 14h3v1h-3zM12 14h4v1h-4zM18 14h1v1h-1zM20 14h1v1h-1zM23 14h4v1h-4zM2 15h2v1h-2zM5 15h3v1h-3zM9 15h2v1h-2zM12 15h1v1h-1zM15 15h3v1h-3zM19 15h1v1h-1zM21 15h2v1h-2zM24 15h1v1h-1zM5 16h1v1h-1zM7 16h2v1h-2zM10 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h3v1h-3zM4 17h1v1h-1zM6 17h1v1h-1zM11 17h2v1h-2zM14 17h1v1h-1zM16 17h2v1h-2zM23 17h3v1h-3zM2 18h4v1h-4zM7 18h2v1h-2zM10 18h4v1h-4zM15 18h2v1h-2zM18 18h9v1h-9zM10 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM17 19h2v1h-2zM22 19h1v1h-1zM25 19h1v1h-1zM2 20h7v1h-7zM10 20h2v1h-2zM13 20h4v1h-4zM18 20h1v1h-1zM20 20h1v1h-1zM22 20h3v1h-3zM2 21h1v1h-1zM8 21h1v1h-1zM11 21h3v1h-3zM15 21h1v1h-1zM17 21h2v1h-2zM22 21h3v1h-3zM26 21h1v1h-1zM2 22h1v1h-1zM4 22h3v1h-3zM8 22h1v1h-1zM10 22h2v1h-2zM14 22h2v1h-2zM18 22h8v1h-8zM2 23h1v1h-1zM4 23h3v1h-3zM8 23h1v1h-1zM11 23h2v1h-2zM15 23h3v1h-3zM20 23h1v1h-1zM26 23h1v1h-1zM2 24h1v1h-1zM4 24h3v1h-3zM8 24h1v1h-1zM12 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM24 24h2v1h-2zM2 25h1v1h-1zM8 25h1v1h-1zM11 25h1v1h-1zM14 25h1v1h-1zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h3v1h-3zM2 26h7v1h-7zM10 26h1v1h-1zM13 26h1v1h-1zM15 26h2v1h-2zM20 26h7v1h-7z" fill="#000"/></svg>`;
-const contactBlock=()=>`<div class="contact">${QR_SVG}<div class="t">휴대폰 카메라로 QR을 찍으면 바로 전화가 연결돼요<b>📞 010-3371-8953</b>개발자: 이현용 매니저<span class="cp">금천미트 가입 시 가입경로상세 - 이현용 기입 시 쿠폰 증정</span></div></div>`;
+const printBar=()=>`<div class="pbar">${qrSvg(srcURL("print"),"qr")}<div><b>☎ 010-3371-8953</b> 이현용 매니저 · QR을 찍으면 오늘 단가표가 열려요<br><span class="cp">금천미트 가입 시 가입경로상세에 '이현용' 기입 → 쿠폰 증정</span></div></div>`;
+const contactBlock=()=>`<div class="contact">${QR_SVG}<div class="t">휴대폰 카메라로 QR을 찍으면 바로 전화가 연결돼요<b>📞 010-3371-8953</b>이현용 매니저<span class="cp">금천미트 가입 시 가입경로상세 - 이현용 기입 시 쿠폰 증정</span></div></div>`;
 
 // ───────────────────────── 전체 / 즐겨찾기 (인쇄) ─────────────────────────
 function viewPrint(v,onlyFav){
@@ -1335,7 +1344,7 @@ function viewPrint(v,onlyFav){
      <div class="seg" id="am"><button data-v="sum">요약 (부위당 한 줄)</button><button data-v="det">등급별 상세</button></div>
      <button class="btn pri" id="prt"><svg class="i"><use href="#i-print"/></svg>인쇄 (A4)</button></div>
    <div class="sec-t" style="margin-top:6px">${onlyFav?"★ 즐겨찾기 모아보기":"📋 전체 단가표"}<small>${n?n+"개 부위":""}</small>${onlyFav&&f.length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}</div>
-   ${onlyFav?"":contactBlock()}
+   ${onlyFav?"":`<div class="noprint">${contactBlock()}</div>`}<div class="pronly">${printBar()}</div>
    <div class="prv ${AM}">${secs||`<div class="card empty">${onlyFav?"즐겨찾기한 부위가 없어요.<br>각 종류의 단가표에서 부위 앞의 ☆를 눌러 추가해 보세요.":"데이터가 없습니다"}</div>`}</div>
    <div class="note noprint">요약은 부위마다 등급·원산지와 상관없이 가장 싼 값과 가장 비싼 값을 한 줄로 보여줘요. 즐겨찾기는 이 기기(브라우저)에만 저장돼요.</div>`;
   $("#am").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===AM));
