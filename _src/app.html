@@ -474,6 +474,7 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
 
 
 /* 영업 도구 · 유입 경로 · 전단 */
+.imgpv{display:flex;gap:10px;overflow-x:auto;max-height:60vh}.imgpv img{height:min(56vh,520px);border:1px solid var(--line);border-radius:8px;flex:none}
 .chtb{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
 .chtb th{font-size:12px;color:var(--sub);font-weight:700;text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .chtb td{text-align:right;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -555,6 +556,7 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
   .st2 th{font-size:7.5px;padding:0 3px}.st2 td{font-size:8.5px;padding:0 3px;line-height:1.08}.st2 td b{font-size:9px}
   .st2 td em{font-size:6.5px;line-height:1;margin-top:0}.st2 tr.gr td{font-size:7.5px;padding:0 3px}
   .prv.sum{column-gap:4mm}
+  #cso.c3,.prv.sum.c3{column-count:3;column-gap:3mm}
   .note{display:none!important}
 }
 </style>
@@ -1055,12 +1057,13 @@ const CS={cat:"",q:""};
 const pmin=(c,d,p)=>{if(!d)return null;let lo=null;for(const g of D.info[c].grades){const r=getR(c,d,p,g);if(r&&(!lo||r.min_kg<lo.min_kg))lo=r}return lo};
 function viewCats(v){
   if(CS.cat&&CS.cat!=="*fav"&&!D.info[CS.cat])CS.cat="";
-  v.innerHTML=`<div class="ct-top"><div class="sec-t" style="margin:4px 0 0">📋 금천미트 단가표 <small>${CS.cat==="*fav"?"★ 즐겨찾기":CS.cat||"전체"} · Kg당 원</small></div>${CS.cat==="*fav"&&favs().length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}<button class="btn noprint" id="csp"><svg class="i"><use href="#i-print"/></svg>인쇄</button></div>
+  v.innerHTML=`<div class="ct-top"><div class="sec-t" style="margin:4px 0 0">📋 금천미트 단가표 <small>${CS.cat==="*fav"?"★ 즐겨찾기":CS.cat||"전체"} · ${dayK(baseDay())} 수집 · Kg당 원</small></div>${CS.cat==="*fav"&&favs().length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}<button class="btn noprint" id="csi">🖼 이미지</button><button class="btn noprint" id="csp"><svg class="i"><use href="#i-print"/></svg>인쇄</button></div>
     <div class="pronly">${printBar()}</div>
     <div class="chips ct-chips"><a href="#" data-cs="" class="${!CS.cat?"on":""}">전체보기</a><a href="#" data-cs="*fav" class="${CS.cat==="*fav"?"on":""}">★ 즐겨찾기</a>${D.cats.map(k=>`<a href="#" data-cs="${esc(k)}" class="${k===CS.cat?"on":""}"><span class="dot" style="background:${meta(k).c}"></span>${esc(k)}</a>`).join("")}</div>
     <div id="cso"></div>
     <div class="note">굵은 숫자가 Kg당 <b>최저가</b>, 회색이 최고가예요(등급 중 가장 싼 값 / 가장 비싼 값). 오른쪽은 최저가의 ${GCL()} 변동이에요. 부위를 누르면 등급별 가격을 볼 수 있어요.</div>`;
   $("#csp").onclick=()=>printGate();
+  $("#csi").onclick=()=>printGate(()=>{const fv=CS.cat==="*fav"?favs():null;savePriceImages(priceData(CS.cat&&!fv?[CS.cat]:D.cats,fv,CS.q),"금천미트 단가표 · "+(fv?"즐겨찾기":CS.cat||"전체"))});
   v.querySelector(".ct-chips").onclick=e=>{const a=e.target.closest("[data-cs]");if(!a)return;e.preventDefault();CS.cat=a.dataset.cs;viewCats(v)};
   const draw=()=>{
     let html="";
@@ -1079,6 +1082,7 @@ function viewCats(v){
       html+=`<section class="ct-sec" style="--c:${meta(c).c}"><div class="ct-h"><a href="${link(c)}"><span class="ico">${meta(c).e}</span>${esc(c)}</a><span class="d">${x.today.slice(5).replace("-","/")} · ${ps.length}개 부위</span>${x.avg!=null?`<span class="av">${CL(x)} 평균 ${badge(x.avg)}</span>`:""}<a class="more" href="${link(c)}">등급별 ›</a></div>
         <div class="card ct-t"><table class="ctb"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>부위</th><th>최저 (원/Kg)</th><th>최고</th><th>${x.wkx?"전주 대비":"변동"}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
     }
+    $("#cso").classList.toggle("c3",colsFor(html.split('<td class="n">').length-1)===3);
     $("#cso").innerHTML=html||`<div class="card empty">${fv?"즐겨찾기한 부위가 없어요.<br>부위 이름 앞의 ☆를 눌러 추가해 보세요.":"조건에 맞는 부위가 없어요."}</div>`;
   };draw();
 }
@@ -1290,19 +1294,19 @@ function openSheet(c,p,g0){
 // 인쇄할 때마다 코드 확인 (코드는 해시로만 저장). 확인 전에는 인쇄해도 내용이 안 나옴
 const PRINT_HASH="ea80bd83474375a15b61ecaaca398c4022e67dda14ac96016108930aaaa04779";
 async function sha256hex(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-function printGate(){
+function printGate(onOk){
   const bg=document.createElement("div");bg.className="sheet-bg";bg.style.zIndex=70;document.body.appendChild(bg);
   const close=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)close()};
-  bg.innerHTML=`<div class="sheet pgate" role="dialog" aria-label="인쇄 코드 입력"><div class="sh-h"><h3>🖨 인쇄 코드 입력</h3><button class="sh-x" aria-label="닫기">✕</button></div>
-    <p class="sub" style="margin:0 0 12px">인쇄하려면 코드를 입력해 주세요. 코드는 담당 매니저(${TELD})에게 문의하세요.</p>
+  bg.innerHTML=`<div class="sheet pgate" role="dialog" aria-label="인쇄 코드 입력"><div class="sh-h"><h3>${onOk?"🖼 이미지 저장":"🖨 인쇄"} 코드 입력</h3><button class="sh-x" aria-label="닫기">✕</button></div>
+    <p class="sub" style="margin:0 0 12px">${onOk?"이미지로 저장":"인쇄"}하려면 코드를 입력해 주세요. 코드는 담당 매니저(${TELD})에게 문의하세요.</p>
     <form id="pgf"><input class="inp" id="pgc" type="password" inputmode="text" autocomplete="off" placeholder="인쇄 코드" style="width:100%;height:50px;font-size:17px">
     <div id="pgm" class="hint" style="color:var(--up);min-height:20px;margin:6px 2px"></div>
-    <button class="btn pri" type="submit" style="width:100%;height:50px;font-size:16px">확인하고 인쇄</button></form></div>`;
+    <button class="btn pri" type="submit" style="width:100%;height:50px;font-size:16px">확인하고 ${onOk?"저장":"인쇄"}</button></form></div>`;
   bg.querySelector(".sh-x").onclick=close;
   const inp=bg.querySelector("#pgc");setTimeout(()=>inp.focus(),50);
   bg.querySelector("#pgf").onsubmit=async e=>{e.preventDefault();
     if(await sha256hex(inp.value.trim())!==PRINT_HASH){bg.querySelector("#pgm").textContent="코드가 맞지 않아요";inp.select();return}
-    close();document.body.classList.add("print-ok");setTimeout(()=>window.print(),80)};
+    close();if(onOk){onOk();return}document.body.classList.add("print-ok");setTimeout(()=>window.print(),80)};
 }
 addEventListener("afterprint",()=>document.body.classList.remove("print-ok"));
 // Ctrl+P(⌘+P)를 누르면 코드 창을 먼저 띄움
@@ -1354,14 +1358,15 @@ function viewPrint(v,onlyFav){
   }
   v.innerHTML=`<div class="bar-tools noprint" style="margin-top:4px">
      <div class="seg" id="am"><button data-v="sum">요약 (부위당 한 줄)</button><button data-v="det">등급별 상세</button></div>
-     <button class="btn pri" id="prt"><svg class="i"><use href="#i-print"/></svg>인쇄 (A4)</button></div>
-   <div class="sec-t" style="margin-top:6px">${onlyFav?"★ 즐겨찾기 모아보기":"📋 전체 단가표"}<small>${n?n+"개 부위":""}</small>${onlyFav&&f.length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}</div>
+     <button class="btn" id="prti">🖼 이미지로 저장</button><button class="btn pri" id="prt"><svg class="i"><use href="#i-print"/></svg>인쇄 (A4)</button></div>
+   <div class="sec-t" style="margin-top:6px">${onlyFav?"★ 즐겨찾기 모아보기":"📋 전체 단가표"}<small>${n?n+"개 부위 · ":""}${dayK(baseDay())} 수집</small>${onlyFav&&f.length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}</div>
    ${onlyFav?"":`<div class="noprint">${contactBlock()}</div>`}<div class="pronly">${printBar()}</div>
-   <div class="prv ${AM}">${secs||`<div class="card empty">${onlyFav?"즐겨찾기한 부위가 없어요.<br>각 종류의 단가표에서 부위 앞의 ☆를 눌러 추가해 보세요.":"데이터가 없습니다"}</div>`}</div>
+   <div class="prv ${AM} ${colsFor(n)===3?"c3":""}">${secs||`<div class="card empty">${onlyFav?"즐겨찾기한 부위가 없어요.<br>각 종류의 단가표에서 부위 앞의 ☆를 눌러 추가해 보세요.":"데이터가 없습니다"}</div>`}</div>
    <div class="note noprint">요약은 부위마다 등급·원산지와 상관없이 가장 싼 값과 가장 비싼 값을 한 줄로 보여줘요. 즐겨찾기는 이 기기(브라우저)에만 저장돼요.</div>`;
   $("#am").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===AM));
   $("#am").onclick=e=>{const b=e.target.closest("button");if(b){AM=b.dataset.v;viewPrint(v,onlyFav)}};
   $("#prt").onclick=()=>printGate();
+  $("#prti").onclick=()=>printGate(()=>savePriceImages(priceData(D.cats,onlyFav?favs():null,""),onlyFav?"즐겨찾기 모아보기":"전체 단가표"));
 }
 
 // ───────────────────────── 검색 · 사이드바 ─────────────────────────
@@ -2750,6 +2755,86 @@ function viewFlyer(v){
   $("#flSrc").onclick=e=>{const b=e.target.closest("button");if(!b)return;FL.src=b.dataset.s;if(FL.src==="fav"&&!favs().length)toast("즐겨찾기가 없어서 추천 품목으로 보여드려요");viewFlyer(v)};
   $("#flCode").onchange=e=>{FL.code=e.target.value.trim().replace(/[^0-9A-Za-z가-힣_-]/g,"").slice(0,24)||"flyer";viewFlyer(v)};
   $("#flPrt").onclick=()=>printGate();
+}
+
+// ── 단가표를 이미지로 저장 (A4 비율 PNG, 품목 많으면 3단·여러 장) ──
+function priceData(cats,fv,q){
+  const out=[];
+  for(const c of cats){const x=D.info[c];if(!x)continue;
+    const ps=x.parts.filter(p=>(!q||nm(p).includes(q))&&(!fv||fv.includes(c+"|"+p)));if(!ps.length)continue;
+    const rows=[];let last="";
+    ps.forEach(p=>{const g=grp(c,p);if(g!==last&&ps.length>6){rows.push({gr:g});last=g}
+      const rs=x.todayRows.filter(r=>r.part===p&&!isC(r.grade_f));
+      if(!rs.length){rows.push({p,so:1});return}
+      const lo=rs.reduce((a,b)=>b.min_kg<a.min_kg?b:a),hi=rs.reduce((a,b)=>b.max_kg>a.max_kg?b:a);
+      const o=pmin(c,x.prev,p);const pc=o&&o.min_kg?pctOf(lo.min_kg,o.min_kg):null;
+      const t=(r,w)=>[r.grade_f!=="전체"&&!r[w+"_grade"]?r.grade_f:"",brandTxt(r,w)].filter(Boolean).join(" · ");
+      rows.push({p,lo,hi,tl:t(lo,"min"),th:t(hi,"max"),pc})});
+    out.push({c,x,n:ps.length,rows})}
+  return out;
+}
+const colsFor=n=>n>30?3:2;   // 부위가 30개 넘으면 3단
+function priceCanvases(data,title){
+  const W=1240,H=1754,M=34,GAP=16,AC="#8b2e2e",INK="#1d2127",SUB="#6c717a",UP="#d64545",DN="#2f6fdb",LINE="#e6e1d9";
+  const total=data.reduce((a,s)=>a+s.n,0),NC=colsFor(total),CW=(W-2*M-(NC-1)*GAP)/NC;
+  const s3=NC===3?1:1.18;                          // 2단이면 글자 조금 크게
+  const RH=Math.round(31*s3),GH=Math.round(18*s3),TH=Math.round(19*s3),CH=Math.round(30*s3);
+  const pages=[];let g,col,y,top,maxY=0;
+  const newPage=()=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");pages.push(cv);
+    g.fillStyle="#fff";g.fillRect(0,0,W,H);g.textBaseline="alphabetic";
+    g.fillStyle=INK;g.textAlign="center";g.font=`800 30px ${FONT}`;g.fillText("동원 금천미트 도매 시세",W/2,M+30);g.textAlign="left";
+    g.font=`700 19px ${FONT}`;g.fillText(fitText(g,title,W-2*M-110,19,700),M,M+72);
+    g.font=`600 14px ${FONT}`;g.fillStyle=SUB;g.fillText(`${dayK(baseDay())} 수집 · Kg당 원 · 굵은 숫자 최저가 / 회색 최고가`,M,M+96);
+    qrDraw(g,srcURL("img"),W-M-88,M+14,88);
+    g.fillStyle=AC;g.fillRect(M,M+110,W-2*M,2);
+    top=M+124;col=0;y=top};
+  const colX=()=>M+col*(CW+GAP);
+  const need=h=>{if(y+h>H-M-14){col++;y=top;if(col>=NC){newPage()}}};
+  const X=()=>{const x=colX();return{n:x+4,mn:x+CW*0.60,mx:x+CW*0.84,w:x+CW-4}};
+  newPage();
+  for(const s of data){
+    need(CH+TH+RH);
+    const x0=colX(),col_c=meta(s.c).c;
+    g.fillStyle=col_c;g.fillRect(x0,y+5,5,CH-12);g.fillStyle=INK;g.font=`800 ${Math.round(16*s3)}px ${FONT}`;g.fillText(s.c,x0+12,y+CH-10);
+    const nw=g.measureText(s.c).width;g.font=`600 ${Math.round(11.5*s3)}px ${FONT}`;g.fillStyle=SUB;
+    g.fillText(`${s.n}개 부위${s.x.avg!=null?` · ${CL(s.x)} 평균 ${pctTxt(s.x.avg)}`:""}`,x0+20+nw,y+CH-10);y+=CH;
+    const th=()=>{const p=X();g.fillStyle="#f1eee9";g.fillRect(colX(),y,CW,TH);g.fillStyle=SUB;g.font=`700 ${Math.round(10.5*s3)}px ${FONT}`;
+      g.fillText("부위",p.n,y+TH-5);g.textAlign="right";g.fillText("최저",p.mn,y+TH-5);g.fillText("최고",p.mx,y+TH-5);g.fillText(s.x.wkx?"전주대비":"변동",p.w,y+TH-5);g.textAlign="left";y+=TH};
+    th();
+    for(const r of s.rows){
+      const h=r.gr?GH:RH;need(h);
+      if(y===top&&!r.gr){th()}
+      const p=X();
+      if(r.gr){g.fillStyle="#f7f4ef";g.fillRect(colX(),y,CW,GH);g.fillStyle=SUB;g.font=`800 ${Math.round(10.5*s3)}px ${FONT}`;g.fillText(r.gr,p.n,y+GH-5);y+=GH;continue}
+      g.fillStyle=LINE;g.fillRect(colX(),y+RH-1,CW,1);
+      g.fillStyle=INK;g.font=`700 ${Math.round(13*s3)}px ${FONT}`;g.fillText(fitText(g,nm(r.p),CW*0.36,Math.round(13*s3),700,9),p.n,y+RH*0.62);
+      if(r.so){g.fillStyle=SUB;g.textAlign="right";g.font=`600 ${Math.round(12*s3)}px ${FONT}`;g.fillText("품절",p.mn,y+RH*0.62);g.textAlign="left";y+=h;continue}
+      g.textAlign="right";
+      g.fillStyle=INK;g.font=`800 ${Math.round(14*s3)}px ${FONT}`;g.fillText(won(r.lo.min_kg),p.mn,y+RH*0.5);
+      g.fillStyle=SUB;g.font=`600 ${Math.round(9*s3)}px ${FONT}`;if(r.tl)g.fillText(fitText(g,r.tl,CW*0.22,Math.round(9*s3),600,7),p.mn,y+RH*0.88);
+      g.fillStyle="#4a4f57";g.font=`600 ${Math.round(12*s3)}px ${FONT}`;g.fillText(won(r.hi.max_kg),p.mx,y+RH*0.5);
+      g.fillStyle=SUB;g.font=`600 ${Math.round(9*s3)}px ${FONT}`;if(r.th)g.fillText(fitText(g,r.th,CW*0.22,Math.round(9*s3),600,7),p.mx,y+RH*0.88);
+      const pc=r.pc;g.font=`800 ${Math.round(11*s3)}px ${FONT}`;g.fillStyle=pc==null||Math.abs(pc)<0.05?SUB:pc>0?UP:DN;g.fillText(pc==null?"-":Math.abs(pc)<0.05?"–":pctTxt(pc),p.w,y+RH*0.62);
+      g.textAlign="left";y+=h;maxY=Math.max(maxY,y)}
+    y+=8;
+  }
+  if(pages.length===1&&maxY+70<H){const c=document.createElement("canvas");c.width=W;c.height=Math.max(700,maxY+70);const cg=c.getContext("2d");cg.drawImage(pages[0],0,0);pages[0]=c}
+  pages.forEach((cv,i)=>{const H=cv.height;const c=cv.getContext("2d");c.fillStyle=SUB;c.font=`600 13px ${FONT}`;c.textAlign="right";c.fillText(`${i+1} / ${pages.length}`,W-M,H-M+6);c.textAlign="left";
+    c.fillText("winnerhyp-cyber.github.io/meat-price",M,H-M+6)});
+  return pages;
+}
+async function savePriceImages(data,title){
+  if(!data.length){toast("저장할 단가가 없어요");return}
+  const pages=priceCanvases(data,title),d=baseDay();
+  const files=await Promise.all(pages.map(async(cv,i)=>new File([await blobOf(cv)],`금천미트_단가표_${d}${pages.length>1?"_"+(i+1):""}.png`,{type:"image/png"})));
+  const bg=document.createElement("div");bg.className="sheet-bg";bg.style.zIndex=70;document.body.appendChild(bg);
+  const close=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)close()};
+  bg.innerHTML=`<div class="sheet" role="dialog" aria-label="이미지로 저장"><div class="sh-h"><h3>🖼 단가표 이미지 (${pages.length}장)</h3><button class="sh-x" aria-label="닫기">✕</button></div>
+    <div class="imgpv">${pages.map(cv=>`<img src="${cv.toDataURL("image/png")}" alt="단가표 이미지">`).join("")}</div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="ipSave">${pages.length>1?"모두 ":""}저장</button>${navigator.canShare&&navigator.canShare({files})?`<button class="btn" id="ipShare">공유 (카톡 등)</button>`:""}</div></div>`;
+  bg.querySelector(".sh-x").onclick=close;
+  bg.querySelector("#ipSave").onclick=()=>files.forEach((f,i)=>setTimeout(()=>saveBlob(f,f.name),i*400));
+  const sh=bg.querySelector("#ipShare");if(sh)sh.onclick=async()=>{try{await navigator.share({files})}catch(e){}};
 }
 
 window.addEventListener("fbauth",()=>{if(R.r==="admin")route()});
