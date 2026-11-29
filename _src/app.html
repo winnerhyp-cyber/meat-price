@@ -83,7 +83,7 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .ct-h{padding:1px 0;margin:0 0 2px!important;font-size:11.5px}.ct-h .d,.ct-h .av{font-size:9px}
   .ct-top{margin-bottom:3px}.ct-top .sec-t{margin:0!important;font-size:12px}
   .pbar{display:flex;align-items:center;gap:8px;border:1px solid #8b2e2e;border-radius:6px;padding:2px 8px;margin:0 0 5px;font-size:9px;line-height:1.35;break-inside:avoid}
-  .pbar .qr{width:13mm;height:13mm;flex:none}.pbar b{font-size:11px}.pbar .cp{color:#8b2e2e;font-weight:800}
+  .pbar{display:inline-flex;gap:6px;padding:1px 6px 1px 1px;font-size:8.5px;color:#444}.pbar .qr{width:11mm;height:11mm;flex:none}
 }
 
 /* 종류 버튼: 넓은 화면은 줄바꿈해서 모두 보이게 */
@@ -514,15 +514,15 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
 }
 /* ── print ── */
 @media print{
-  @page{size:A4;margin:10mm 9mm}
+  @page{size:A4;margin:6mm 6mm}
   :root{--bg:#fff;--card:#fff;--sh:none;--chip:#f1eee9;--line:#ddd8d0}
   html,body{background:#fff!important;color:#111;font-size:11px}
   .side,.bnav,.gsearch,#extras,.sheet-bg,.chips,.tabs,.bar-tools,.noprint,.st,.nb,.inst{display:none!important}
   .app{display:block}.main{padding:0!important}
-  .top{margin:0 0 6px;padding-bottom:6px;border-bottom:2px solid #8b2e2e}
+  .top{margin:0 0 3px;padding-bottom:3px;border-bottom:1.5px solid #8b2e2e}
   .brand{font-size:16px}.brand img.lk{height:22px;top:-3px}.brand img.ld{height:20px;top:-3px}
   .card{box-shadow:none}
-  .sec-t{margin:4px 0 8px;font-size:14px}
+  .sec-t{margin:2px 0 3px;font-size:11.5px}
   .contact{border:1.5px solid #8b2e2e;padding:8px 12px;margin:0 0 10px;gap:12px;break-inside:avoid}
   .contact .qr{width:26mm;height:26mm}
   .contact .t{font-size:10.5px}.contact .t b{font-size:15px}.contact .t .cp{font-size:11px}
@@ -544,6 +544,18 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
   .prv.det .mm .mn{font-size:10px}.prv.det .mm .mx{font-size:9px}
   .prv.det .lr{padding:4px 6px}.prv.det .lp b{font-size:10.5px}.prv.det .lp em{font-size:8.5px}
   footer.ft{font-size:9.5px;padding:8px 0 0;border-top:1px solid #ddd8d0;margin-top:8px}footer.ft .cp{font-size:10.5px}
+}
+@media print{
+  /* 더 촘촘하게 (전체·즐겨찾기 공통) */
+  .ctb th{padding:0 3px;font-size:7.5px}.ctb td{padding:0 3px;line-height:1.08}
+  .ctb td.mn b{font-size:9px}.ctb td.mx{font-size:8px}.ctb td.n .pl{font-size:8.5px}
+  .ctb td.mn em,.ctb td.mx em{font-size:6.5px;line-height:1}.ctb tr.gr td{padding:0 3px;font-size:7.5px}.ctb td.w .pb{font-size:7px;padding:0 2px}
+  .ct-h{font-size:10px;padding:0}.ct-h .d,.ct-h .av{font-size:8px}.ct-sec{margin:0 0 3px}#cso{column-gap:4mm}
+  .prv .pr-sec{padding:2px 4px 0;margin:0 0 3px;border-radius:4px}.pr-h{font-size:10px!important;margin:0 0 1px!important}.pr-h small{font-size:7.5px}
+  .st2 th{font-size:7.5px;padding:0 3px}.st2 td{font-size:8.5px;padding:0 3px;line-height:1.08}.st2 td b{font-size:9px}
+  .st2 td em{font-size:6.5px;line-height:1;margin-top:0}.st2 tr.gr td{font-size:7.5px;padding:0 3px}
+  .prv.sum{column-gap:4mm}
+  .note{display:none!important}
 }
 </style>
 </head>
@@ -1319,7 +1331,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ik]");if(!
 
 // ───────────────────────── 연락처 QR ─────────────────────────
 const QR_SVG=`<svg class="qr" viewBox="0 0 29 29" shape-rendering="crispEdges" role="img" aria-label="전화 연결 QR 코드"><rect width="100%" height="100%" fill="#fff"/><path d="M2 2h7v1h-7zM10 2h1v1h-1zM12 2h3v1h-3zM20 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM13 3h2v1h-2zM18 3h1v1h-1zM20 3h1v1h-1zM26 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM11 4h1v1h-1zM15 4h1v1h-1zM17 4h2v1h-2zM20 4h1v1h-1zM22 4h3v1h-3zM26 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM16 5h3v1h-3zM20 5h1v1h-1zM22 5h3v1h-3zM26 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM15 6h2v1h-2zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h3v1h-3zM26 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h8v1h-8zM20 7h1v1h-1zM26 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h7v1h-7zM10 9h2v1h-2zM13 9h2v1h-2zM16 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM8 10h3v1h-3zM12 10h1v1h-1zM14 10h4v1h-4zM19 10h5v1h-5zM26 10h1v1h-1zM3 11h1v1h-1zM7 11h1v1h-1zM9 11h2v1h-2zM12 11h3v1h-3zM19 11h1v1h-1zM21 11h4v1h-4zM4 12h3v1h-3zM8 12h1v1h-1zM15 12h3v1h-3zM21 12h4v1h-4zM2 13h1v1h-1zM9 13h3v1h-3zM13 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM23 13h2v1h-2zM3 14h2v1h-2zM6 14h1v1h-1zM8 14h3v1h-3zM12 14h4v1h-4zM18 14h1v1h-1zM20 14h1v1h-1zM23 14h4v1h-4zM2 15h2v1h-2zM5 15h3v1h-3zM9 15h2v1h-2zM12 15h1v1h-1zM15 15h3v1h-3zM19 15h1v1h-1zM21 15h2v1h-2zM24 15h1v1h-1zM5 16h1v1h-1zM7 16h2v1h-2zM10 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h3v1h-3zM4 17h1v1h-1zM6 17h1v1h-1zM11 17h2v1h-2zM14 17h1v1h-1zM16 17h2v1h-2zM23 17h3v1h-3zM2 18h4v1h-4zM7 18h2v1h-2zM10 18h4v1h-4zM15 18h2v1h-2zM18 18h9v1h-9zM10 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM17 19h2v1h-2zM22 19h1v1h-1zM25 19h1v1h-1zM2 20h7v1h-7zM10 20h2v1h-2zM13 20h4v1h-4zM18 20h1v1h-1zM20 20h1v1h-1zM22 20h3v1h-3zM2 21h1v1h-1zM8 21h1v1h-1zM11 21h3v1h-3zM15 21h1v1h-1zM17 21h2v1h-2zM22 21h3v1h-3zM26 21h1v1h-1zM2 22h1v1h-1zM4 22h3v1h-3zM8 22h1v1h-1zM10 22h2v1h-2zM14 22h2v1h-2zM18 22h8v1h-8zM2 23h1v1h-1zM4 23h3v1h-3zM8 23h1v1h-1zM11 23h2v1h-2zM15 23h3v1h-3zM20 23h1v1h-1zM26 23h1v1h-1zM2 24h1v1h-1zM4 24h3v1h-3zM8 24h1v1h-1zM12 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM24 24h2v1h-2zM2 25h1v1h-1zM8 25h1v1h-1zM11 25h1v1h-1zM14 25h1v1h-1zM16 25h1v1h-1zM19 25h2v1h-2zM23 25h3v1h-3zM2 26h7v1h-7zM10 26h1v1h-1zM13 26h1v1h-1zM15 26h2v1h-2zM20 26h7v1h-7z" fill="#000"/></svg>`;
-const printBar=()=>`<div class="pbar">${qrSvg(srcURL("print"),"qr")}<div><b>☎ 010-3371-8953</b> 이현용 매니저 · QR을 찍으면 오늘 단가표가 열려요<br><span class="cp">금천미트 가입 시 가입경로상세에 '이현용' 기입 → 쿠폰 증정</span></div></div>`;
+const printBar=()=>`<div class="pbar">${qrSvg(srcURL("print"),"qr")}<div>QR을 찍으면 오늘 단가표가 열려요</div></div>`;
 const contactBlock=()=>`<div class="contact">${QR_SVG}<div class="t">휴대폰 카메라로 QR을 찍으면 바로 전화가 연결돼요<b>📞 010-3371-8953</b>이현용 매니저<span class="cp">금천미트 가입 시 가입경로상세 - 이현용 기입 시 쿠폰 증정</span></div></div>`;
 
 // ───────────────────────── 전체 / 즐겨찾기 (인쇄) ─────────────────────────
