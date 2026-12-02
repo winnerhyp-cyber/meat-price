@@ -474,7 +474,7 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
 
 
 /* 영업 도구 · 유입 경로 · 전단 */
-.colc{margin:4px 0 14px}.colst{font-size:14.5px;margin:2px 0 10px;line-height:1.6}.colst a{color:var(--acc);font-weight:700}
+.colc{margin:4px 0 14px}.colbig{font-size:19px;font-weight:800;margin-bottom:2px}.colbig.ok{color:#1d8a5a}.colbig.ng{color:var(--up)}.colbig.run{color:#c47f00}.colst{font-size:14.5px;margin:2px 0 10px;line-height:1.6}.colst a{color:var(--acc);font-weight:700}
 .dotp{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--mute)}.dotp.ok{background:#22a06b}.dotp.ng{background:var(--up)}
 .dotp.run{background:#f0a500;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
 .colset{margin-top:12px;padding:12px;border-radius:12px;background:var(--chip);font-size:13.5px}.colset ol{margin:4px 0 10px;padding-left:20px;line-height:1.7}
@@ -2849,7 +2849,11 @@ async function savePriceImages(data,title){
 // ── 지금 수집: 관리자 화면에서 깃허브 수집을 바로 실행 (토큰은 관리자만 읽을 수 있게 Firestore에 저장) ──
 const GH_WF="https://api.github.com/repos/winnerhyp-cyber/meat-price/actions/workflows/daily.yml";
 const COL={tok:"",timer:null,busy:false};
-const kst=iso=>new Date(iso).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
+const kparts=d=>{const o={};new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(d).forEach(x=>o[x.type]=x.value);return o};
+const kst=(iso,withDay=true)=>{const d=iso instanceof Date?iso:new Date(iso),p=kparts(d),t=kparts(new Date());
+  const day=p.year===t.year&&p.month===t.month&&p.day===t.day?"오늘 ":`${+p.month}월 ${+p.day}일 `;
+  return (withDay?day:"")+`${String(+p.hour).padStart(2,"0")}시 ${String(+p.minute).padStart(2,"0")}분`};
+const nextAuto=()=>{const h=+kparts(new Date()).hour;return h<6?"오늘 06시":h<18?"오늘 18시":"내일 06시"};
 function collectHTML(){
   return `<div class="card colc"><div class="ct">🔄 단가 수집<small>매일 06시·18시 자동 · 필요하면 지금 바로</small></div>
     <div id="colSt" class="colst">상태 확인 중…</div>
@@ -2878,11 +2882,14 @@ async function colStatus(){
     const full=runs.find(w=>w.status==="completed"&&(new Date(w.updated_at)-new Date(w.run_started_at||w.created_at))>5*60e3);
     let h="";
     if(act){const s=act.run_started_at||act.created_at,mins=Math.max(0,Math.round((Date.now()-new Date(s))/60e3));
-      h=`<span class="dotp run"></span><b>${act.status==="in_progress"?"수집 중":"곧 시작"}</b> · ${kst(s)} 시작${act.status==="in_progress"?` · ${mins}분째 (보통 50분)`:""} <a href="${act.html_url}" target="_blank" rel="noopener">자세히</a>`}
+      h=act.status==="in_progress"
+        ?`<div class="colbig run"><span class="dotp run"></span>수집 중</div><div>${kst(s)} 시작 · ${mins}분째 · <b>${kst(new Date(new Date(s).getTime()+52*60e3),false)}쯤 완료 예정</b></div>`
+        :`<div class="colbig run"><span class="dotp run"></span>곧 시작</div><div>${kst(act.created_at)} 요청 · 깃허브 대기 중</div>`;
+      h+=`<a href="${act.html_url}" target="_blank" rel="noopener">진행 상황 자세히</a>`}
     else if(full){const ok=full.conclusion==="success";
-      h=`<span class="dotp ${ok?"ok":"ng"}"></span>마지막 수집 <b>${kst(full.updated_at)}</b> ${ok?"완료":"실패"}${ok?"":` <a href="${full.html_url}" target="_blank" rel="noopener">원인 보기</a>`}`}
+      h=`<div class="colbig ${ok?"ok":"ng"}"><span class="dotp ${ok?"ok":"ng"}"></span>${ok?"수집 완료":"수집 실패"}</div><div><b>${kst(full.updated_at)}</b>에 ${ok?"끝났어요":"멈췄어요"} (${kst(full.run_started_at||full.created_at,false)} 시작)</div>${ok?"":`<a href="${full.html_url}" target="_blank" rel="noopener">원인 보기</a>`}`}
     else h="수집 기록을 찾지 못했어요";
-    h+=`<div class="hint" style="margin:4px 0 0">지금 화면의 단가: ${dayK(baseDay())} 수집분</div>`;
+    h+=`<div class="hint" style="margin:6px 0 0">지금 화면의 단가: ${dayK(baseDay())} 수집분 · 다음 자동 수집: ${nextAuto()}</div>`;
     st.innerHTML=h;COL.busy=!!act;
     go.disabled=COL.busy;go.textContent=COL.busy?"수집이 진행 중이에요":"지금 전체 수집 (약 50분)";
   }catch(e){st.textContent="상태를 불러오지 못했어요 (인터넷 연결 확인)";go.disabled=false}
