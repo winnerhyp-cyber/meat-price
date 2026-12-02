@@ -474,6 +474,11 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
 
 
 /* 영업 도구 · 유입 경로 · 전단 */
+.colc{margin:4px 0 14px}.colst{font-size:14.5px;margin:2px 0 10px;line-height:1.6}.colst a{color:var(--acc);font-weight:700}
+.dotp{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--mute)}.dotp.ok{background:#22a06b}.dotp.ng{background:var(--up)}
+.dotp.run{background:#f0a500;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
+.colset{margin-top:12px;padding:12px;border-radius:12px;background:var(--chip);font-size:13.5px}.colset ol{margin:4px 0 10px;padding-left:20px;line-height:1.7}
+.colTk{display:inline-block;margin-top:8px}
 .imgpv{display:flex;gap:10px;overflow-x:auto;max-height:60vh}.imgpv img{height:min(56vh,520px);border:1px solid var(--line);border-radius:8px;flex:none}
 .chtb{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
 .chtb th{font-size:12px;color:var(--sub);font-weight:700;text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -778,6 +783,8 @@ async function social(){
     }
   }
   ctx.checkAdmin=checkAdmin;
+  ctx.ghToken=async()=>{const x=await getDoc(doc(db,"secrets","gh"));return x.exists()?(x.data().t||""):""};
+  ctx.setGhToken=t=>setDoc(doc(db,"secrets","gh"),{t:String(t).slice(0,300),at:serverTimestamp()});
   ctx.claimOwner=async()=>{await setDoc(doc(db,"config","owner"),{uid:ctx.user.uid,name:(ctx.user.displayName||"").slice(0,40),t:serverTimestamp()});await checkAdmin()};
   let first=true;
   onAuthStateChanged(auth,async u=>{
@@ -1608,6 +1615,7 @@ async function viewAdmin(v){
   const pg={};const pm=sumMaps(pd,"pg");for(const k in pm)pg[PGN[k]||k]=pm[k];
   const perL={1:"오늘",7:"최근 7일",30:"최근 30일"}[AD.per];
   v.innerHTML=`<section class="adm">
+  ${collectHTML()}
   <div class="sec-t" style="margin-top:6px">📊 접속 현황 <small style="font-weight:600;color:var(--mute);font-size:12.5px">${esc(u.displayName||"")} · 관리자</small>
     <button class="btn" id="adLo" style="margin-left:auto;height:34px">로그아웃</button></div>
   <div class="g-st">
@@ -1648,6 +1656,7 @@ async function viewAdmin(v){
   </section>`;
   $("#adLo").onclick=()=>{ctx.logout();setTimeout(route,300)};
   try{bindSales()}catch(e){console.error(e)}
+  bindCollect(ctx);
   $("#adPer").onclick=e=>{const b=e.target.closest("button");if(!b)return;AD.per=+b.dataset.n;viewAdmin(v)};
   const saveN=async on=>{const t=$("#adNt").value.trim();if(on&&!t)return alert("공지 내용을 입력해 주세요.");
     try{await setDoc(doc(db,"notice","main"),{text:on?t.slice(0,300):"",on,v:Date.now(),by:u.uid,t:serverTimestamp()});$("#adNm").textContent=on?"저장했어요. 홈 화면 맨 위에 보여요.":"공지를 내렸어요.";if(!on)$("#adNt").value="";ctx.loadNotice()}
@@ -2835,6 +2844,72 @@ async function savePriceImages(data,title){
   bg.querySelector(".sh-x").onclick=close;
   bg.querySelector("#ipSave").onclick=()=>files.forEach((f,i)=>setTimeout(()=>saveBlob(f,f.name),i*400));
   const sh=bg.querySelector("#ipShare");if(sh)sh.onclick=async()=>{try{await navigator.share({files})}catch(e){}};
+}
+
+// ── 지금 수집: 관리자 화면에서 깃허브 수집을 바로 실행 (토큰은 관리자만 읽을 수 있게 Firestore에 저장) ──
+const GH_WF="https://api.github.com/repos/winnerhyp-cyber/meat-price/actions/workflows/daily.yml";
+const COL={tok:"",timer:null,busy:false};
+const kst=iso=>new Date(iso).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
+function collectHTML(){
+  return `<div class="card colc"><div class="ct">🔄 단가 수집<small>매일 06시·18시 자동 · 필요하면 지금 바로</small></div>
+    <div id="colSt" class="colst">상태 확인 중…</div>
+    <div class="row"><button class="btn pri" id="colGo" disabled>지금 전체 수집 (약 50분)</button><button class="btn" id="colRf">상태 새로고침</button></div>
+    <div id="colSet" class="colset" style="display:none">
+      <p style="margin:0 0 6px"><b>처음 한 번만</b> 깃허브 실행 토큰을 넣어 주세요. 이 기기·폰 어디서든 버튼만 누르면 수집돼요.</p>
+      <ol>
+        <li>아래 <b>토큰 만들기</b>를 눌러 깃허브를 열어요 (깃허브 로그인 필요)</li>
+        <li>Token name: <b>금천미트 수집</b> · Expiration: 원하는 기간 (최대 1년)</li>
+        <li>Repository access: <b>Only select repositories</b> → <b>meat-price</b></li>
+        <li>Permissions → <b>Actions</b> → <b>Read and write</b></li>
+        <li><b>Generate token</b> → 나온 토큰(github_pat_…)을 복사해서 아래에 붙여넣고 저장</li>
+      </ol>
+      <a class="btn" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">토큰 만들기 (깃허브)</a>
+      <div class="row" style="margin-top:8px"><input id="colIn" class="inp" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:0;height:42px"><button class="btn pri" id="colSave">저장</button></div>
+      <p class="hint" style="margin:6px 0 0">토큰은 관리자 계정만 읽을 수 있게 저장돼요. 만료되면 새로 만들어 다시 넣으면 돼요.</p>
+    </div>
+    <a href="#" id="colTk" class="hint colTk" style="display:none">토큰 바꾸기</a></div>`;
+}
+async function colStatus(){
+  const st=$("#colSt"),go=$("#colGo");if(!st)return;
+  try{
+    const r=await (await fetch(GH_WF+"/runs?per_page=10&t="+Date.now(),COL.tok?{headers:{Authorization:"Bearer "+COL.tok}}:{})).json();
+    const runs=r.workflow_runs||[];
+    const act=runs.find(w=>w.status!=="completed");
+    const full=runs.find(w=>w.status==="completed"&&(new Date(w.updated_at)-new Date(w.run_started_at||w.created_at))>5*60e3);
+    let h="";
+    if(act){const s=act.run_started_at||act.created_at,mins=Math.max(0,Math.round((Date.now()-new Date(s))/60e3));
+      h=`<span class="dotp run"></span><b>${act.status==="in_progress"?"수집 중":"곧 시작"}</b> · ${kst(s)} 시작${act.status==="in_progress"?` · ${mins}분째 (보통 50분)`:""} <a href="${act.html_url}" target="_blank" rel="noopener">자세히</a>`}
+    else if(full){const ok=full.conclusion==="success";
+      h=`<span class="dotp ${ok?"ok":"ng"}"></span>마지막 수집 <b>${kst(full.updated_at)}</b> ${ok?"완료":"실패"}${ok?"":` <a href="${full.html_url}" target="_blank" rel="noopener">원인 보기</a>`}`}
+    else h="수집 기록을 찾지 못했어요";
+    h+=`<div class="hint" style="margin:4px 0 0">지금 화면의 단가: ${dayK(baseDay())} 수집분</div>`;
+    st.innerHTML=h;COL.busy=!!act;
+    go.disabled=COL.busy;go.textContent=COL.busy?"수집이 진행 중이에요":"지금 전체 수집 (약 50분)";
+  }catch(e){st.textContent="상태를 불러오지 못했어요 (인터넷 연결 확인)";go.disabled=false}
+}
+async function bindCollect(ctx){
+  const set=$("#colSet"),tk=$("#colTk");if(!set)return;
+  try{COL.tok=await ctx.ghToken()}catch(e){COL.tok=""}
+  const showSet=on=>{set.style.display=on?"":"none";tk.style.display=on||!COL.tok?"none":""};
+  showSet(!COL.tok);
+  tk.onclick=e=>{e.preventDefault();showSet(true)};
+  $("#colSave").onclick=async()=>{const t=$("#colIn").value.trim();
+    if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)){toast("토큰 모양이 맞지 않아요. github_pat_ 로 시작하는 값을 붙여넣어 주세요");return}
+    try{await ctx.setGhToken(t);COL.tok=t;$("#colIn").value="";showSet(false);toast("토큰을 저장했어요. 이제 버튼으로 수집할 수 있어요");colStatus()}
+    catch(e){toast("저장하지 못했어요 ("+(e&&e.code||e)+")")}};
+  $("#colRf").onclick=colStatus;
+  $("#colGo").onclick=async()=>{
+    if(!COL.tok){showSet(true);toast("먼저 토큰을 넣어 주세요");return}
+    if(COL.busy)return;
+    if(!confirm("지금 전체 단가 수집을 시작할까요?\n약 50분 걸리고, 끝나면 사이트가 새 단가로 바뀌어요."))return;
+    const b=$("#colGo");b.disabled=true;b.textContent="시작하는 중…";
+    try{const r=await fetch(GH_WF+"/dispatches",{method:"POST",headers:{Authorization:"Bearer "+COL.tok,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify({ref:"main"})});
+      if(r.status===204){toast("수집을 시작했어요. 약 50분 뒤 새 단가로 바뀌어요");setTimeout(colStatus,5000);setTimeout(colStatus,15000)}
+      else if([401,403,404].includes(r.status)){toast("토큰이 만료됐거나 권한이 없어요. 토큰을 다시 넣어 주세요");showSet(true);b.disabled=false;b.textContent="지금 전체 수집 (약 50분)"}
+      else{toast("시작하지 못했어요 ("+r.status+")");b.disabled=false;b.textContent="지금 전체 수집 (약 50분)"}}
+    catch(e){toast("시작하지 못했어요. 인터넷 연결을 확인해 주세요");b.disabled=false;b.textContent="지금 전체 수집 (약 50분)"}};
+  colStatus();clearInterval(COL.timer);
+  COL.timer=setInterval(()=>{if(R.r!=="admin"||!$("#colSt")){clearInterval(COL.timer);return}colStatus()},30000);
 }
 
 window.addEventListener("fbauth",()=>{if(R.r==="admin")route()});
