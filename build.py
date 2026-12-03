@@ -3,7 +3,7 @@
 # 공개 중(open_days.txt 에 always)일 때는 검색에 잡히도록 부위별 시세 페이지(p/)와 sitemap.xml 도 만들어요.
 import json, re, time, os, shutil, hashlib, html, datetime
 
-KEEP_DAYS = 30   # 화면에 넣는 최근 일수 (전체 기록은 _src/history.json 에 계속 쌓여요)
+KEEP_DAYS = 35   # 화면에 넣는 최근 일수 (전체 기록은 _src/history.json 에 계속 쌓여요)
 SITE = "https://winnerhyp-cyber.github.io/meat-price/"
 
 def dump(o):
