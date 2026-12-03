@@ -202,11 +202,11 @@ footer.ft .adm-l{display:inline-block;margin-top:6px;font-size:11px;color:var(--
 .side-foot{margin-top:auto;padding:14px 10px 0;font-size:12px;color:var(--sub);line-height:1.6}
 .side-title{display:flex;align-items:center;gap:8px;padding:2px 10px 6px;font-weight:800;font-size:15px}
 
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--card) 94%,transparent);
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);background:color-mix(in srgb,var(--card) 94%,transparent);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);padding:4px 0;font-weight:600}
 .bnav a.on{color:var(--acc)}
-.bnav a svg.i{width:22px;height:22px}
+.bnav a svg.i{width:22px;height:22px}.bnav a{white-space:nowrap;letter-spacing:-.3px}.bnav .mn-ic{height:22px;font-size:19px}
 
 /* ── header ── */
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -474,6 +474,10 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
 
 
 /* 영업 도구 · 유입 경로 · 전단 */
+.mn-ic{display:inline-flex;align-items:center;justify-content:center;font-size:17px;line-height:1;font-style:normal}
+.mn-chips{margin-bottom:10px}.mn-d{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:12px 16px;margin:0 0 12px}.mn-d b{font-size:16px}.mn-d span{color:var(--sub);font-size:13.5px}
+.ct-chips .mn-lk{background:var(--acc);color:#fff!important;border-color:var(--acc);font-weight:700}
+@media print{.mn-d{border:0;padding:0 0 2mm;margin:0;font-size:9pt}.mn-d b{font-size:10pt}}
 .colc{margin:4px 0 14px}.colbig{font-size:19px;font-weight:800;margin-bottom:2px}.colbig.ok{color:#1d8a5a}.colbig.ng{color:var(--up)}.colbig.run{color:#c47f00}.colst{font-size:14.5px;margin:2px 0 10px;line-height:1.6}.colst a{color:var(--acc);font-weight:700}
 .dotp{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--mute)}.dotp.ok{background:#22a06b}.dotp.ng{background:var(--up)}
 .dotp.run{background:#f0a500;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
@@ -573,6 +577,7 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
     <div class="side-title">도매 단가표</div>
     <a href="#/" data-nav="home"><svg class="i"><use href="#i-home"/></svg>홈</a>
     <a href="#/cats" data-nav="cats"><svg class="i"><use href="#i-list"/></svg>금천미트 단가표</a>
+    <a href="#/menu" data-nav="menu"><span class="i mn-ic">🍽</span>메뉴별 부위 단가표</a>
     <a href="#/moves" data-nav="moves"><svg class="i"><use href="#i-trend"/></svg>변동 모니터</a>
     <a href="#/fav" data-nav="fav"><svg class="i"><use href="#i-star"/></svg>즐겨찾기</a>
     <a href="#/all" data-nav="all"><svg class="i"><use href="#i-print"/></svg>전체 단가표 · 인쇄</a>
@@ -608,6 +613,7 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
   <nav class="bnav">
     <a href="#/" data-nav="home"><svg class="i"><use href="#i-home"/></svg>홈</a>
     <a href="#/cats" data-nav="cats"><svg class="i"><use href="#i-list"/></svg>단가표</a>
+    <a href="#/menu" data-nav="menu"><span class="i mn-ic">🍽</span>메뉴별</a>
     <a href="#/moves" data-nav="moves"><svg class="i"><use href="#i-trend"/></svg>변동</a>
     <a href="#/fav" data-nav="fav"><svg class="i"><use href="#i-star"/></svg>즐겨찾기</a>
     <a href="#/join" data-nav="join"><svg class="i"><use href="#i-chat"/></svg>상담·가입</a>
@@ -984,6 +990,7 @@ function route(){
   if(!D.rows.length){v.innerHTML=`<div class="card empty">아직 수집된 데이터가 없어요.</div>`;return}
   if(R.r==="home"){viewHome(v);bindInstall();bindHS();bindCTA()}
   else if(R.r==="cats")viewCats(v);
+  else if(R.r==="menu")viewMenu(v);
   else if(R.r==="c")viewCat(v,R.cat,R.tab);
   else if(R.r==="moves")viewMoves(v);
   else if(R.r==="fav")viewPrint(v,true);
@@ -1073,11 +1080,65 @@ function favRows(f){
 // ───────────────────────── 종류 목록 (모바일 단가표 탭) ─────────────────────────
 const CS={cat:"",q:""};
 const pmin=(c,d,p)=>{if(!d)return null;let lo=null;for(const g of D.info[c].grades){const r=getR(c,d,p,g);if(r&&(!lo||r.min_kg<lo.min_kg))lo=r}return lo};
+function ctSection(c,ps){
+  const x=D.info[c];
+      let last="",rows="";
+      ps.forEach(p=>{const g=grp(c,p);if(g!==last&&ps.length>6){rows+=`<tr class="gr"><td colspan="4">${g}</td></tr>`;last=g}
+        const rs=x.todayRows.filter(r=>r.part===p&&!isC(r.grade_f));
+        if(!rs.length){rows+=`<tr><td class="n">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}">${esc(nm(p))}</button></td><td colspan="3"><span class="so">품절</span></td></tr>`;return}
+        const lo=rs.reduce((a,b)=>b.min_kg<a.min_kg?b:a),hi=rs.reduce((a,b)=>b.max_kg>a.max_kg?b:a);
+        const o=pmin(c,x.prev,p);const pc=o&&o.min_kg?pctOf(lo.min_kg,o.min_kg):null;
+        const t=(r,w)=>esc([r.grade_f!=="전체"&&!r[w+"_grade"]?r.grade_f:"",brandTxt(r,w)].filter(Boolean).join(" · "));
+        const tl=t(lo,"min"),th=t(hi,"max");
+        rows+=`<tr><td class="n">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}" data-g="${esc(lo.grade_f)}">${esc(nm(p))}</button>${thinMark(lo)}</td><td class="mn">${imgBtn(lo,`<b>${won(lo.min_kg)}</b>`)}${tl?`<em>${tl}</em>`:""}</td><td class="mx">${imgBtn(hi,won(hi.max_kg),"max")}${th?`<em>${th}</em>`:""}</td><td class="w">${pc==null?`<span class="na">-</span>`:Math.abs(pc)<0.05?`<span class="pb eq">–</span>`:badge(pc)}</td></tr>`});
+      return `<section class="ct-sec" style="--c:${meta(c).c}"><div class="ct-h"><a href="${link(c)}"><span class="ico">${meta(c).e}</span>${esc(c)}</a><span class="d">${x.today.slice(5).replace("-","/")} · ${ps.length}개 부위</span>${x.avg!=null?`<span class="av">${CL(x)} 평균 ${badge(x.avg)}</span>`:""}<a class="more" href="${link(c)}">등급별 ›</a></div>
+        <div class="card ct-t"><table class="ctb"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>부위</th><th>최저 (원/Kg)</th><th>최고</th><th>${x.wkx?"전주 대비":"변동"}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+// ───────────────────────── 메뉴별 부위 단가표 ─────────────────────────
+// 업종(메뉴)마다 많이 쓰는 부위. "*" = 그 종류 전체. 이름은 기호를 빼고 비교해요.
+const MENUS=[
+ {k:"pork",n:"삼겹살·목살 구이",e:"🥓",d:"삼겹살집·돼지고기 구이집에서 많이 쓰는 부위",it:[["국내산 돈육",["삼겹","삼겹(암)","더좋은삼겹","미박삼겹","두판삼겹","목심","목심(암)","미박목심","항정","갈매기","등심덧살","냉동롤삼겹(꽃삼겹)","냉동삼겹","냉동목심","냉동항정"]],["수입냉동돈육",["삼겹살","삼겹살(암퇘지)","삼겹살(롤)","미박삼겹살⋅오겹살","목살","미박목살","항정살","가브리살⋅등심덧살","갈매기살"]],["수입냉장돈육",["*"]]]},
+ {k:"hanwoo",n:"한우 구이",e:"🥩",d:"한우 구이집·정육식당 대표 구이 부위",it:[["한우거세",["등심","윗등심","아랫등심","채끝","안심","갈비살","안창살","토시살","제비추리","업진살","차돌박이(냉장)","부채살","치마살"]],["한우암소",["등심","윗등심","아랫등심","채끝","안심","갈비살","안창살","토시살","제비추리","업진살","차돌박이(냉장)","부채살","치마살"]]]},
+ {k:"galbi",n:"갈비집",e:"🍖",d:"소갈비·돼지갈비·LA갈비 전문점",it:[["한우거세",["갈비","갈비살","갈비본살+갈비살치"]],["국내산 돈육",["갈비","등갈비","냉동갈비","냉동등갈비"]],["수입냉동우육",["LA갈비","일반갈비","일반갈비(3RIB)","척갈비•앞갈비","늑간살(갈비살)","조각늑간","황제늑간","빽립","양지갈비"]],["수입냉장우육",["갈비본살(본갈비살)","늑간(갈비살)","진갈비살","황제늑간"]],["수입냉동돈육",["갈비","스페어립","로인립"]]]},
+ {k:"imbeef",n:"수입 소고기 구이",e:"🔥",d:"수입 소 구이집·무한리필에서 많이 쓰는 부위",it:[["수입냉장우육",["윗등심","채끝","살치살","부채","안창","치마","토시","업진안살","꾸리살","알목심(척아이롤)","립캡"]],["수입냉동우육",["차돌박이","살치살","부채","안창살","토시","알목심(척아이롤)","차돌양지","삼겹양지"]]]},
+ {k:"soup",n:"국밥·탕·찜",e:"🍲",d:"곰탕·설렁탕·갈비탕·감자탕·찜 재료",it:[["한우거세",["사태","양지머리","양지머리 외","사골","우족","잡뼈"]],["육우거세",["사태","양지머리","사골","우족"]],["수입냉동우육",["사태","앞사태","뒷사태","아롱사태","삼겹양지","양지늑간","사골","도가니","꼬리","목뼈","스지","학본"]],["국내산 돈육",["냉동등뼈"]],["수입냉동돈육",["등뼈","목뼈"]]]},
+ {k:"bossam",n:"보쌈·족발·수육",e:"🍱",d:"보쌈·족발·수육집 재료",it:[["국내산 돈육",["삼겹","미박삼겹","앞다리","미박앞다리","목심(수육용)","냉동앞장족","냉동뒷장족","냉동뒷미니족"]],["수입냉동돈육",["미박삼겹살⋅오겹살","작업미박삼겹살","미박전지","전지⋅앞다리","장족","미니족⋅단족","미박앞사태","미박사태"]]]},
+ {k:"shabu",n:"샤브샤브·불고기",e:"🍜",d:"샤브샤브·불고기·육회·장조림 부위",it:[["한우거세",["우둔살","설도","홍두깨","앞다리살","목심","설깃"]],["수입냉동우육",["우둔","설도","설깃","홍두깨","부채","목심","차돌박이","전각•앞다리","볼라전각"]],["수입냉장우육",["우둔","설도","설깃","홍두깨","볼라전각"]]]},
+ {k:"katsu",n:"돈까스·제육·찌개",e:"🍛",d:"돈까스·제육볶음·김치찌개·분식 재료",it:[["국내산 돈육",["등심","안심","앞다리","뒷다리","미박뒷다리","냉동등심","냉동안심","냉동앞다리","냉동뒷다리","냉동잡육A"]],["수입냉동돈육",["등심","전지⋅앞다리","목전지","미박전지"]]]},
+ {k:"special",n:"곱창·특수부위",e:"🌶",d:"곱창·막창·특수부위 전문점",it:[["수입냉동우육",["곱창","홍창(막창)","깐양","대동맥(오드레기)","토시","안창살","뽈살","헤드미트"]],["수입냉동돈육",["막창","오소리감투⋅돈위","뽈살","항정살","가브리살⋅등심덧살","갈매기살"]],["국내산 돈육",["냉동두항정","냉동볼살+혀밑살","냉동덜미살","냉동꼬리살","냉동뒷고기","전지연골","냉동돈두롤","냉동갈매기","냉동항정"]]]},
+ {k:"chicken",n:"치킨·닭요리",e:"🍗",d:"치킨·삼계탕·닭갈비·닭요리 재료",it:[["계육",["*"]]]},
+ {k:"lamb",n:"양고기·염소",e:"🐑",d:"양꼬치·양갈비·흑염소 요리",it:[["양육",["*"]],["염소",["*"]]]}
+];
+const mnorm=t=>String(t).replace(/[^\p{L}\p{N}+]/gu,"");
+function menuGroups(m){
+  const out=[];
+  for(const[c,want]of m.it){const x=D.info[c];if(!x)continue;
+    const ps=want.includes("*")?x.parts.slice():(()=>{const ws=want.map(mnorm);return x.parts.filter(p=>ws.includes(mnorm(p)))})();
+    if(ps.length)out.push({c,ps})}
+  return out;
+}
+function viewMenu(v){
+  const m=MENUS.find(x=>x.k===R.cat)||MENUS[0];
+  const gs=menuGroups(m),n=gs.reduce((a,g)=>a+g.ps.length,0);
+  v.innerHTML=`<div class="ct-top"><div class="sec-t" style="margin:4px 0 0">🍽 메뉴별 부위 단가표 <small>${esc(m.n)} · ${dayK(baseDay())} 수집 · Kg당 원</small></div><button class="btn noprint" id="mni">🖼 이미지</button><button class="btn noprint" id="mnp"><svg class="i"><use href="#i-print"/></svg>인쇄</button></div>
+    <div class="pronly">${printBar()}</div>
+    <div class="chips mn-chips noprint">${MENUS.map(x=>`<a href="#/menu/${x.k}" class="${x.k===m.k?"on":""}">${x.e} ${esc(x.n)}</a>`).join("")}</div>
+    <div class="card mn-d"><b>${m.e} ${esc(m.n)}</b><span>${esc(m.d)} · ${n}개 부위</span></div>
+    <div id="cso"></div>
+    <div class="note">업종에서 많이 쓰는 부위만 골라 모은 단가표예요. 굵은 숫자가 Kg당 <b>최저가</b>, 회색이 최고가, 오른쪽은 ${GCL()} 변동이에요. 부위를 누르면 등급별 가격을 볼 수 있어요. 빠진 부위가 있으면 상담·가입 요청으로 알려주세요.</div>`;
+  const html=gs.map(g=>ctSection(g.c,g.ps)).join("");
+  $("#cso").classList.toggle("c3",colsFor(n)===3);
+  $("#cso").innerHTML=html||`<div class="card empty">오늘 수집된 해당 부위가 없어요.</div>`;
+  $("#mnp").onclick=()=>printGate();
+  $("#mni").onclick=()=>printGate(()=>{const fv=gs.flatMap(g=>g.ps.map(p=>g.c+"|"+p));savePriceImages(priceData(gs.map(g=>g.c),fv,""),"메뉴별 부위 단가표 · "+m.n)});
+}
+
 function viewCats(v){
   if(CS.cat&&CS.cat!=="*fav"&&!D.info[CS.cat])CS.cat="";
   v.innerHTML=`<div class="ct-top"><div class="sec-t" style="margin:4px 0 0">📋 금천미트 단가표 <small>${CS.cat==="*fav"?"★ 즐겨찾기":CS.cat||"전체"} · ${dayK(baseDay())} 수집 · Kg당 원</small></div>${CS.cat==="*fav"&&favs().length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}<button class="btn noprint" id="csi">🖼 이미지</button><button class="btn noprint" id="csp"><svg class="i"><use href="#i-print"/></svg>인쇄</button></div>
     <div class="pronly">${printBar()}</div>
-    <div class="chips ct-chips"><a href="#" data-cs="" class="${!CS.cat?"on":""}">전체보기</a><a href="#" data-cs="*fav" class="${CS.cat==="*fav"?"on":""}">★ 즐겨찾기</a>${D.cats.map(k=>`<a href="#" data-cs="${esc(k)}" class="${k===CS.cat?"on":""}"><span class="dot" style="background:${meta(k).c}"></span>${esc(k)}</a>`).join("")}</div>
+    <div class="chips ct-chips"><a href="#/menu" class="mn-lk">🍽 메뉴별 부위 단가표</a><a href="#" data-cs="" class="${!CS.cat?"on":""}">전체보기</a><a href="#" data-cs="*fav" class="${CS.cat==="*fav"?"on":""}">★ 즐겨찾기</a>${D.cats.map(k=>`<a href="#" data-cs="${esc(k)}" class="${k===CS.cat?"on":""}"><span class="dot" style="background:${meta(k).c}"></span>${esc(k)}</a>`).join("")}</div>
     <div id="cso"></div>
     <div class="note">굵은 숫자가 Kg당 <b>최저가</b>, 회색이 최고가예요(등급 중 가장 싼 값 / 가장 비싼 값). 오른쪽은 최저가의 ${GCL()} 변동이에요. 부위를 누르면 등급별 가격을 볼 수 있어요.</div>`;
   $("#csp").onclick=()=>printGate();
@@ -1088,17 +1149,7 @@ function viewCats(v){
     const fv=CS.cat==="*fav"?favs():null;
     for(const c of (CS.cat&&!fv?[CS.cat]:D.cats)){
       const x=D.info[c];const ps=x.parts.filter(p=>(!CS.q||nm(p).includes(CS.q))&&(!fv||fv.includes(c+"|"+p)));if(!ps.length)continue;
-      let last="",rows="";
-      ps.forEach(p=>{const g=grp(c,p);if(g!==last&&ps.length>6){rows+=`<tr class="gr"><td colspan="4">${g}</td></tr>`;last=g}
-        const rs=x.todayRows.filter(r=>r.part===p&&!isC(r.grade_f));
-        if(!rs.length){rows+=`<tr><td class="n">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}">${esc(nm(p))}</button></td><td colspan="3"><span class="so">품절</span></td></tr>`;return}
-        const lo=rs.reduce((a,b)=>b.min_kg<a.min_kg?b:a),hi=rs.reduce((a,b)=>b.max_kg>a.max_kg?b:a);
-        const o=pmin(c,x.prev,p);const pc=o&&o.min_kg?pctOf(lo.min_kg,o.min_kg):null;
-        const t=(r,w)=>esc([r.grade_f!=="전체"&&!r[w+"_grade"]?r.grade_f:"",brandTxt(r,w)].filter(Boolean).join(" · "));
-        const tl=t(lo,"min"),th=t(hi,"max");
-        rows+=`<tr><td class="n">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}" data-g="${esc(lo.grade_f)}">${esc(nm(p))}</button>${thinMark(lo)}</td><td class="mn">${imgBtn(lo,`<b>${won(lo.min_kg)}</b>`)}${tl?`<em>${tl}</em>`:""}</td><td class="mx">${imgBtn(hi,won(hi.max_kg),"max")}${th?`<em>${th}</em>`:""}</td><td class="w">${pc==null?`<span class="na">-</span>`:Math.abs(pc)<0.05?`<span class="pb eq">–</span>`:badge(pc)}</td></tr>`});
-      html+=`<section class="ct-sec" style="--c:${meta(c).c}"><div class="ct-h"><a href="${link(c)}"><span class="ico">${meta(c).e}</span>${esc(c)}</a><span class="d">${x.today.slice(5).replace("-","/")} · ${ps.length}개 부위</span>${x.avg!=null?`<span class="av">${CL(x)} 평균 ${badge(x.avg)}</span>`:""}<a class="more" href="${link(c)}">등급별 ›</a></div>
-        <div class="card ct-t"><table class="ctb"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>부위</th><th>최저 (원/Kg)</th><th>최고</th><th>${x.wkx?"전주 대비":"변동"}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      html+=ctSection(c,ps);
     }
     $("#cso").classList.toggle("c3",colsFor(html.split('<td class="n">').length-1)===3);
     $("#cso").innerHTML=html||`<div class="card empty">${fv?"즐겨찾기한 부위가 없어요.<br>부위 이름 앞의 ☆를 눌러 추가해 보세요.":"조건에 맞는 부위가 없어요."}</div>`;
