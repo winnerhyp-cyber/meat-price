@@ -853,6 +853,7 @@ function build(src){
   D.cats=[...CAT_ORDER.filter(c=>present.includes(c)),...present.filter(c=>!CAT_ORDER.includes(c))];
   D.info={};for(const c of D.cats)D.info[c]=catInfo(c);
   D.moves=D.cats.flatMap(c=>D.info[c].moves);
+  D.movesM=D.cats.flatMap(c=>D.info[c].movesM);
 }
 
 function catInfo(c){
@@ -888,11 +889,20 @@ function catInfo(c){
       moves.push({c,r,o,p:pctOf(r.min_kg,o.min_kg),thin:r.total<=3||o.total<=3,low:h.length>=5&&r.min_kg<Math.min(...h.map(x=>x.min_kg))})}
   }
   const avg=ratios.length?(ratios.reduce((a,b)=>a+b,0)/ratios.length-1)*100:null;
+  // 전월 대비: 30일 전(없으면 그 이전 가장 가까운 날). 한 달이 안 쌓였으면 가장 오래된 날
+  const mT=today?new Date(Date.parse(today+"T00:00:00Z")-30*864e5).toISOString().slice(0,10):"";
+  const mC=bf.filter(d=>d<=mT),mox=mC.length>0;
+  const prevM=mox?mC[mC.length-1]:(bf.length?bf[0]:(days.filter(d=>d<today)[0]||null));
+  const movesM=[];
+  if(prevM)for(const r of main){
+    const o=D.dk.get(prevM+"|"+K(c,r.part,r.grade_f));if(!o||!o.min_kg||r.min_kg===o.min_kg)continue;
+    const h=D.key.get(K(c,r.part,r.grade_f)).filter(x=>x.day<today);
+    movesM.push({c,r,o,p:pctOf(r.min_kg,o.min_kg),thin:r.total<=3||o.total<=3,low:h.length>=5&&r.min_kg<Math.min(...h.map(x=>x.min_kg))})}
   // 가격 지수 (첫날=100, 공통 품목 평균 변동을 이어 붙임)
   const fd=full.slice(-60), idx=[];let v=100;
   fd.forEach((d,i)=>{if(i){const pd=fd[i-1],rr=[];for(const r of byDay[d])if(!isC(r.grade_f)){const o=D.dk.get(pd+"|"+K(c,r.part,r.grade_f));if(o&&o.min_kg){const t=r.min_kg/o.min_kg;if(t>0.5&&t<2)rr.push(t)}}
     if(rr.length)v*=rr.reduce((a,b)=>a+b,0)/rr.length}idx.push(v)});
-  return{c,days,full,today,prev,wkx,todayRows,main,grades,origins,seen,parts,moves,comp,avg,idx,idxDays:fd,
+  return{c,days,full,today,prev,wkx,prevM,mox,movesM,todayRows,main,grades,origins,seen,parts,moves,comp,avg,idx,idxDays:fd,
     ups:moves.filter(m=>m.p>0).length,dns:moves.filter(m=>m.p<0).length,items:main.length};
 }
 const getR=(c,d,p,g)=>D.dk.get(d+"|"+K(c,p,g));
@@ -956,7 +966,7 @@ let rzT;window.addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout((
 // ───────────────────────── 라우터 ─────────────────────────
 const R={r:"home"};
 const ST={};const cst=c=>ST[c]||(ST[c]={grade:"all",origin:"",zone:"",q:"",fav:false,sort:"part",cg:"",cm:"min_kg",cz:"",tp:"",tg:"",tn:30,md:"",mt:1});
-const MS={cat:"",dir:"",th:3};let AM="sum";
+const MS={cat:"",dir:"",th:3,per:"w"};let AM="sum";
 const wideNow=()=>window.matchMedia("(min-width:900px)").matches;
 const link=(c,tab)=>"#/c/"+encodeURIComponent(c)+(tab?"/"+tab:"");
 
@@ -1252,10 +1262,15 @@ function tabMoves(cv,c){
 // ───────────────────────── 변동 모니터 ─────────────────────────
 function viewMoves(v){
   if(MS.cat&&!D.info[MS.cat])MS.cat="";
-  const src=MS.cat?D.info[MS.cat].moves:D.moves;
+  const mo=MS.per==="m";
+  const src=MS.cat?(mo?D.info[MS.cat].movesM:D.info[MS.cat].moves):(mo?D.movesM:D.moves);
   const list=topMoves(moveFilter(src,MS.dir,MS.th),300);
   const ups=src.filter(m=>m.p>0).length,dns=src.filter(m=>m.p<0).length;
-  v.innerHTML=`<div class="sec-t" style="margin-top:4px">📈 변동 모니터 <small>${GCL()} 최저가 · 변동 큰 순</small></div>
+  const xs=Object.values(D.info).filter(x=>mo?x.prevM:x.prev),x0=MS.cat?D.info[MS.cat]:xs[0];
+  const pd=x0?(mo?x0.prevM:x0.prev):null,lab=!x0||!pd?(mo?"전월 대비":"전주 대비"):mo?(x0.mox?"전월 대비":md(pd)+" 대비"):CL(x0);
+  v.innerHTML=`<div class="sec-t" style="margin-top:4px">📈 변동 모니터 <small>${lab} 최저가 · 변동 큰 순</small></div>
+   <div class="seg" id="mper" style="margin:0 0 12px"><button data-v="w"${mo?"":' class="on"'}>전주 대비</button><button data-v="m"${mo?' class="on"':""}>전월 대비</button></div>
+   ${mo&&x0&&!x0.mox?`<p class="hint" style="margin:-4px 0 12px">아직 한 달치 기록이 없어서 가장 오래된 날(${pd?md(pd):"-"})과 비교해요. 한 달이 쌓이면 자동으로 30일 전과 비교돼요.</p>`:""}
    <div class="grid g-kpi" style="margin-bottom:14px">
     <div class="card kpi"><div class="k-t"><span class="k-ic up"><svg class="i"><use href="#i-up"/></svg></span>오른 품목</div><div class="k-v" style="color:var(--up)">${ups}<small>개</small></div></div>
     <div class="card kpi"><div class="k-t"><span class="k-ic dn"><svg class="i"><use href="#i-down"/></svg></span>내린 품목</div><div class="k-v" style="color:var(--dn)">${dns}<small>개</small></div></div>
@@ -1264,8 +1279,9 @@ function viewMoves(v){
    </div>
    <div class="card"><div class="bar-tools"><select id="mc" class="inp"><option value="">모든 종류</option>${D.cats.map(c=>`<option>${esc(c)}</option>`).join("")}</select>${moveTools(MS)}</div>
    ${list.length?list.map(mvRow).join(""):`<div class="empty">${D.moves.length?"조건에 맞는 변동이 없어요.":"비교할 지난 데이터가 아직 없어요."}</div>`}
-   <div class="note">${(()=>{const xs=Object.values(D.info).filter(x=>x.prev);return xs.length?`${xs[0].prev} → ${xs[0].today} 최저가 비교. `:""})()}품목을 누르면 등급별 가격과 추이를 볼 수 있어요. 기록 최저 = 5일 이상 쌓인 기록 중 가장 낮은 최저가.</div></div>`;
+   <div class="note">${x0&&pd?`${pd} → ${x0.today} 최저가 비교. `:""}품목을 누르면 등급별 가격과 추이를 볼 수 있어요. 기록 최저 = 5일 이상 쌓인 기록 중 가장 낮은 최저가.</div></div>`;
   $("#mc").value=MS.cat;$("#mc").onchange=e=>{MS.cat=e.target.value;viewMoves(v)};
+  $("#mper").onclick=e=>{const b=e.target.closest("button");if(b){MS.per=b.dataset.v;viewMoves(v)}};
   bindMoveTools(MS,()=>viewMoves(v));
 }
 
@@ -2583,9 +2599,10 @@ function qrSvg(t,cls="qr"){const{n,dark}=qrMatrix(t),m=2;let p="";for(let r=0;r<
 function qrDraw(g,t,x,y,size){const{n,dark}=qrMatrix(t),m=2,s=size/(n+2*m);g.fillStyle="#fff";g.fillRect(x,y,size,size);g.fillStyle="#000";
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(dark(r,c))g.fillRect(Math.floor(x+(c+m)*s),Math.floor(y+(r+m)*s),Math.ceil(s),Math.ceil(s))}
 // 이미지·전단에 넣을 대표 품목 (종류, 부위, 등급, 보여줄 이름)
-const FEAT=[["국내산 돈육","삼겹","","삼겹살"],["국내산 돈육","목심","","목살(목심)"],["국내산 돈육","앞다리","",""],["국내산 돈육","항정","","항정살"],
-  ["한우거세","등심","1+",""],["한우거세","안심","1+",""],["한우거세","채끝","1+",""],["한우거세","갈비","1+",""],
-  ["수입냉장우육","윗등심","",""],["수입냉장우육","살치살","",""],["수입냉동돈육","삼겹살","",""],["수입냉동돈육","목살","",""],["계육","닭가슴살(냉장)","",""]];
+const FEAT=[["국내산 돈육","삼겹","","삼겹살"],["국내산 돈육","목심","","목살(목심)"],["한우거세","등심","1+",""],["국내산 돈육","앞다리","",""],
+  ["수입냉동우육","LA갈비","",""],["수입냉동돈육","삼겹살","",""],["한우거세","안심","1+",""],["수입냉동우육","차돌박이","",""],
+  ["국내산 돈육","항정","","항정살"],["수입냉장우육","윗등심","",""],["한우거세","채끝","1+",""],["국내산 돈육","등갈비","",""],
+  ["수입냉동돈육","목살","",""],["한우거세","갈비","1+",""],["수입냉장우육","살치살","",""],["계육","닭가슴살(냉장)","",""],["국내산 돈육","뒷다리","",""]];
 const CSHORT={"한우거세":"한우","한우암소":"한우암소","육우거세":"육우","육우암소":"육우암소","국내산 돈육":"한돈","수입냉장우육":"수입소(냉장)","수입냉동우육":"수입소(냉동)","수입냉장돈육":"수입돼지(냉장)","수입냉동돈육":"수입돼지(냉동)","계육":"닭","양육":"양","염소":"염소","세절육":"세절육"};
 const cshort=c=>CSHORT[c]||c;
 function featRows(src,max=10){
@@ -2611,7 +2628,7 @@ function fitText(g,t,maxW,size,weight=700,min=18){let s=size;g.font=`${weight} $
   if(g.measureText(t).width>maxW){while(t.length>1&&g.measureText(t+"…").width>maxW)t=t.slice(0,-1);t+="…"}return t}
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function weekCanvas(src){
-  const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+  const W=1080,H=1720,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
   const AC="#8b2e2e",UP="#d64545",DN="#2f6fdb",INK="#1d2127",SUB="#6c717a";
   g.fillStyle="#f4f2ee";g.fillRect(0,0,W,H);
   // 머리
@@ -2624,8 +2641,8 @@ function weekCanvas(src){
   const pill=(x,t,c)=>{g.font=`800 34px ${FONT}`;const w=g.measureText(t).width+56;rr(g,x,312,w,64,32);g.fillStyle="#fff";g.fill();g.fillStyle=c;g.fillText(t,x+28,356);return x+w+16};
   let px=pill(64,`▲ 오른 품목 ${ups}개`,UP);px=pill(px,`▼ 내린 품목 ${dns}개`,DN);
   // 주요 품목 카드
-  const rows=featRows(src,6);
-  const cy=404,rh=66,ch=72+rows.length*rh+14;
+  const rows=featRows(src,12);
+  const cy=404,rh=60,ch=72+rows.length*rh+14;
   rr(g,40,cy,W-80,ch,28);g.fillStyle="#fff";g.fill();
   g.fillStyle=INK;g.font=`800 36px ${FONT}`;g.fillText(src==="fav"&&favs().length?"즐겨찾기 품목 시세":"주요 품목 시세",72,cy+54);
   g.fillStyle=SUB;g.font=`600 26px ${FONT}`;g.textAlign="right";g.fillText("최저가 · "+GCL(),W-72,cy+54);g.textAlign="left";
