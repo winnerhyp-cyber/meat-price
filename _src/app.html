@@ -712,10 +712,11 @@ async function social(){
     const [t,d]=await Promise.all([getCountFromServer(collection(db,"visitors")),getCountFromServer(query(collection(db,"daily"),where("day","==",day)))]);
     HS.vt=t.data().count; HS.vd=d.data().count; hsDraw();
   }catch(e){}
-  // 좋아요: 기기마다 한 번 (다시 누르면 취소)
+  // 좋아요: 기기마다 한 번 (취소는 안 됨)
   try{const l=await getDoc(doc(db,"likes","main"));HS.lk=l.exists()?(+l.data().n||0):0;hsDraw()}catch(e){}
   ctx.like=async()=>{
-    const on=!HS.liked;HS.liked=on;HS.lk=Math.max(0,(HS.lk||0)+(on?1:-1));LS.set("liked",on?"1":"0");hsDraw();
+    if(HS.liked){if(window.toast)toast("이미 좋아요를 누르셨어요. 고맙습니다 💛");return}
+    const on=true;HS.liked=on;HS.lk=Math.max(0,(HS.lk||0)+(on?1:-1));LS.set("liked",on?"1":"0");hsDraw();
     try{await setDoc(doc(db,"likes","main"),{n:increment(on?1:-1)},{merge:true})}
     catch(e){HS.liked=!on;HS.lk=Math.max(0,HS.lk+(on?-1:1));LS.set("liked",on?"0":"1");hsDraw()}
   };
