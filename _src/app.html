@@ -477,7 +477,14 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
 .mn-ic{display:inline-flex;align-items:center;justify-content:center;font-size:17px;line-height:1;font-style:normal}
 .mn-chips{margin-bottom:10px}.mn-d{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:12px 16px;margin:0 0 12px}.mn-d b{font-size:16px}.mn-d span{color:var(--sub);font-size:13.5px}
 .ct-chips .mn-lk{background:var(--acc);color:#fff!important;border-color:var(--acc);font-weight:700}
-@media print{.mn-d{border:0;padding:0 0 2mm;margin:0;font-size:9pt}.mn-d b{font-size:10pt}}
+@media print{.mn-d{display:none!important}
+  body[data-r=menu] .top,body[data-r=menu] .ct-top,body[data-r=menu] footer.ft{display:none!important}
+  .mp-h{display:block!important;background:#8b2e2e;color:#fff;padding:4mm 6mm 3.5mm;margin:0 0 3mm;border-radius:2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mp-h span{display:block;font-size:8.5pt;opacity:.85}.mp-h b{display:block;font-size:20pt;line-height:1.25;margin:1mm 0}.mp-h em{display:block;font-style:normal;font-size:8.5pt;opacity:.9}
+  .mp-f{display:flex!important;align-items:center;gap:5mm;background:#8b2e2e;color:#fff;padding:3mm 6mm;margin-top:3mm;border-radius:2mm;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mp-f .qr{width:20mm;height:20mm;flex:none;order:2;margin-left:auto;background:#fff;border-radius:1mm}
+  .mp-f b{display:block;font-size:12pt}.mp-f span{display:block;font-size:10pt;margin-top:.6mm}.mp-f .cp{color:#ffe3a3;font-weight:700}.mp-f small{display:block;font-size:6.5pt;opacity:.7;margin-top:1.2mm}
+  body[data-r=menu] .note{display:none!important}}
 .colc{margin:4px 0 14px}.colbig{font-size:19px;font-weight:800;margin-bottom:2px}.colbig.ok{color:#1d8a5a}.colbig.ng{color:var(--up)}.colbig.run{color:#c47f00}.colst{font-size:14.5px;margin:2px 0 10px;line-height:1.6}.colst a{color:var(--acc);font-weight:700}
 .dotp{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--mute)}.dotp.ok{background:#22a06b}.dotp.ng{background:var(--up)}
 .dotp.run{background:#f0a500;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
@@ -1124,16 +1131,17 @@ function viewMenu(v){
   const m=MENUS.find(x=>x.k===R.cat)||MENUS[0];
   const gs=menuGroups(m),n=gs.reduce((a,g)=>a+g.ps.length,0);
   v.innerHTML=`<div class="ct-top"><div class="sec-t" style="margin:4px 0 0">🍽 메뉴별 부위 단가표 <small>${esc(m.n)} · ${dayK(baseDay())} 수집 · Kg당 원</small></div><button class="btn noprint" id="mni">🖼 이미지</button><button class="btn noprint" id="mnp"><svg class="i"><use href="#i-print"/></svg>인쇄</button></div>
-    <div class="pronly">${printBar()}</div>
+    <div class="pronly mp-h"><span>동원 금천미트 · 메뉴별 부위 단가표 · ${esc(m.n)}</span><b>오늘의 고기 도매 시세</b><em>${dayK(baseDay())} 수집 · Kg당 원 · 굵은 숫자 최저가 / 회색 최고가 · ${GCL()}</em></div>
     <div class="chips mn-chips noprint">${MENUS.map(x=>`<a href="#/menu/${x.k}" class="${x.k===m.k?"on":""}">${x.e} ${esc(x.n)}</a>`).join("")}</div>
     <div class="card mn-d"><b>${m.e} ${esc(m.n)}</b><span>${esc(m.d)} · ${n}개 부위</span></div>
     <div id="cso"></div>
+    <div class="pronly mp-f">${qrSvg(srcURL("print"),"qr")}<div><b>QR 찍고 전체 단가 보기 (매일 2번 업데이트)</b><span>☎ ${TELD}  이현용 매니저</span><span class="cp">금천미트 가입 때 가입경로 상세에 '${esc(REF)}' 입력 → 쿠폰 증정</span><small>시세는 실시간 수집 데이터를 기반으로 하며 실제 판매가는 변동될 수 있습니다.</small></div></div>
     <div class="note">업종에서 많이 쓰는 부위만 골라 모은 단가표예요. 굵은 숫자가 Kg당 <b>최저가</b>, 회색이 최고가, 오른쪽은 ${GCL()} 변동이에요. 부위를 누르면 등급별 가격을 볼 수 있어요. 빠진 부위가 있으면 상담·가입 요청으로 알려주세요.</div>`;
   const html=gs.map(g=>ctSection(g.c,g.ps)).join("");
   $("#cso").classList.toggle("c3",colsFor(n)===3);
   $("#cso").innerHTML=html||`<div class="card empty">오늘 수집된 해당 부위가 없어요.</div>`;
   $("#mnp").onclick=()=>printGate();
-  $("#mni").onclick=()=>printGate(()=>{const fv=gs.flatMap(g=>g.ps.map(p=>g.c+"|"+p));savePriceImages(priceData(gs.map(g=>g.c),fv,""),"메뉴별 부위 단가표 · "+m.n)});
+  $("#mni").onclick=()=>printGate(()=>{const fv=gs.flatMap(g=>g.ps.map(p=>g.c+"|"+p));savePriceImages(priceData(gs.map(g=>g.c),fv,""),"메뉴별 부위 단가표 · "+m.n,{band:true})});
 }
 
 function viewCats(v){
@@ -2855,7 +2863,8 @@ function priceData(cats,fv,q){
   return out;
 }
 const colsFor=n=>n>30?3:2;   // 부위가 30개 넘으면 3단
-function priceCanvases(data,title){
+function priceCanvases(data,title,opt={}){
+  const BAND=!!opt.band,FB=BAND?178:0;   // 메뉴별: 위 붉은 띠 + 아래 QR·가입 안내 띠
   const W=1240,H=1754,M=34,GAP=16,AC="#8b2e2e",INK="#1d2127",SUB="#6c717a",UP="#d64545",DN="#2f6fdb",LINE="#e6e1d9";
   const total=data.reduce((a,s)=>a+s.n,0),NC=colsFor(total),CW=(W-2*M-(NC-1)*GAP)/NC;
   const s3=NC===3?1:1.18;                          // 2단이면 글자 조금 크게
@@ -2863,6 +2872,11 @@ function priceCanvases(data,title){
   const pages=[];let g,col,y,top,maxY=0;
   const newPage=()=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");pages.push(cv);
     g.fillStyle="#fff";g.fillRect(0,0,W,H);g.textBaseline="alphabetic";
+    if(BAND){g.fillStyle=AC;g.fillRect(0,0,W,206);
+      g.fillStyle="rgba(255,255,255,.8)";g.font=`700 24px ${FONT}`;g.fillText(fitText(g,"동원 금천미트 · "+title,W-2*M,24,700),M+6,M+30);
+      g.fillStyle="#fff";g.font=`800 62px ${FONT}`;g.fillText("오늘의 고기 도매 시세",M+4,M+104);
+      g.fillStyle="rgba(255,255,255,.88)";g.font=`600 23px ${FONT}`;g.fillText(`${dayK(baseDay())} 수집 · Kg당 원 · 굵은 숫자 최저가 / 회색 최고가 · ${GCL()}`,M+6,M+148);
+      top=230;col=0;y=top;return}
     g.fillStyle=INK;g.textAlign="center";g.font=`800 30px ${FONT}`;g.fillText("동원 금천미트 도매 시세",W/2,M+30);g.textAlign="left";
     g.font=`700 19px ${FONT}`;g.fillText(fitText(g,title,W-2*M-110,19,700),M,M+72);
     g.font=`600 14px ${FONT}`;g.fillStyle=SUB;g.fillText(`${dayK(baseDay())} 수집 · Kg당 원 · 굵은 숫자 최저가 / 회색 최고가`,M,M+96);
@@ -2870,9 +2884,14 @@ function priceCanvases(data,title){
     g.fillStyle=AC;g.fillRect(M,M+110,W-2*M,2);
     top=M+124;col=0;y=top};
   const colX=()=>M+col*(CW+GAP);
-  const need=h=>{if(y+h>H-M-14){col++;y=top;if(col>=NC){newPage()}}};
+  const LIM=H-(BAND?FB+18:M+14);
+  // 한 장에 다 들어가면 단마다 높이를 고르게 나눠요 (한쪽만 차는 것 방지)
+  const est=data.reduce((a,s)=>a+CH+TH+8+s.rows.reduce((b,r)=>b+(r.gr?GH:RH),0),0);
+  let bal=null;
+  const need=h=>{const lim=bal&&pages.length===1&&col<NC-1?Math.min(LIM,bal):LIM;if(y+h>lim){col++;y=top;if(col>=NC){newPage()}}};
   const X=()=>{const x=colX();return{n:x+4,mn:x+CW*0.60,mx:x+CW*0.84,w:x+CW-4}};
   newPage();
+  if(est<NC*(LIM-top)*0.92)bal=top+Math.ceil(est/NC)+RH;
   for(const s of data){
     need(CH+TH+RH);
     const x0=colX(),col_c=meta(s.c).c;
@@ -2899,14 +2918,21 @@ function priceCanvases(data,title){
       g.textAlign="left";y+=h;maxY=Math.max(maxY,y)}
     y+=8;
   }
-  if(pages.length===1&&maxY+70<H){const c=document.createElement("canvas");c.width=W;c.height=Math.max(700,maxY+70);const cg=c.getContext("2d");cg.drawImage(pages[0],0,0);pages[0]=c}
+  if(pages.length===1&&maxY+(BAND?FB+30:70)<H){const c=document.createElement("canvas");c.width=W;c.height=Math.max(700,maxY+(BAND?FB+30:70));const cg=c.getContext("2d");cg.fillStyle="#fff";cg.fillRect(0,0,W,c.height);cg.drawImage(pages[0],0,0);pages[0]=c}
+  if(BAND){pages.forEach((cv,i)=>{const H=cv.height,c=cv.getContext("2d"),fy=H-FB;
+    c.fillStyle=AC;c.fillRect(0,fy,W,FB);qrDraw(c,srcURL("img"),W-M-128,fy+16,128);
+    c.fillStyle="#fff";c.font=`800 32px ${FONT}`;c.fillText("QR 찍고 전체 단가 보기 (매일 2번 업데이트)",M+6,fy+50);
+    c.font=`700 26px ${FONT}`;c.fillText(`☎ ${TELD}  이현용 매니저`,M+6,fy+90);
+    c.fillStyle="#ffe3a3";c.font=`700 23px ${FONT}`;c.fillText(fitText(c,`금천미트 가입 때 가입경로 상세에 '${REF}' 입력 → 쿠폰 증정`,W-2*M-150,23,700),M+6,fy+126);
+    c.fillStyle="rgba(255,255,255,.62)";c.font=`500 14px ${FONT}`;c.fillText("시세는 실시간 수집 데이터를 기반으로 하며 실제 판매가는 변동될 수 있습니다.",M+6,fy+FB-16);
+    if(pages.length>1){c.textAlign="right";c.fillText(`${i+1} / ${pages.length}`,W-M,fy+FB-16);c.textAlign="left"}});return pages}
   pages.forEach((cv,i)=>{const H=cv.height;const c=cv.getContext("2d");c.fillStyle=SUB;c.font=`600 13px ${FONT}`;c.textAlign="right";c.fillText(`${i+1} / ${pages.length}`,W-M,H-M+6);c.textAlign="left";
     c.fillText("winnerhyp-cyber.github.io/meat-price",M,H-M+6)});
   return pages;
 }
-async function savePriceImages(data,title){
+async function savePriceImages(data,title,opt={}){
   if(!data.length){toast("저장할 단가가 없어요");return}
-  const pages=priceCanvases(data,title),d=baseDay();
+  const pages=priceCanvases(data,title,opt),d=baseDay();
   const files=await Promise.all(pages.map(async(cv,i)=>new File([await blobOf(cv)],`금천미트_단가표_${d}${pages.length>1?"_"+(i+1):""}.png`,{type:"image/png"})));
   const bg=document.createElement("div");bg.className="sheet-bg";bg.style.zIndex=70;document.body.appendChild(bg);
   const close=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)close()};
