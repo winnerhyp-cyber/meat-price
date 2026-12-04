@@ -75,6 +75,8 @@ def pname(c, p):
 def slug(c, p):
     return hashlib.md5((c + "|" + p).encode("utf-8")).hexdigest()[:10]
 def glabel(g):
+    if not isC(g) and ":" in g:                      # 수입냉장우육 국가별 등급 "미국:CH"
+        return g.replace(":", " ") + "등급"
     return ("원산지 " + g[3:]) if isC(g) else ("전체" if g == "전체" else g + "등급" if re.match(r"^(1\+\+|1\+|1|2|3)$", g) else g)
 def brand(r, w):
     b = (r.get(w + "_brand") or "")

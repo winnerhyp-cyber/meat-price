@@ -44,7 +44,7 @@ CATEGORIES = {
     "육우암소": {"url": SUB + "22", "grades": ["1++", "1+", "1", "2", "3", "등외"]},
     "국내산 돈육": {"url": SUB + "31", "grades": ["전체"], "nograde": True},   # 돈육은 등급 구분이 없음
     # 수입냉장우육: 부위별로만 나눔(국가·등급은 나누지 않고, 최저/최고 상품의 브랜드·원산지·등급을 같이 저장)
-    "수입냉장우육": {"url": SUB + "41", "grades": ["전체"], "nograde": True, "group": "냉장", "countries": ["미국", "호주"]},
+    "수입냉장우육": {"url": SUB + "41", "grades": ["전체"], "nograde": True, "group": "냉장", "countries": ["미국", "호주"], "split": True},
     # 수입냉동우육: 부위별로만 나눔(국가·등급은 나누지 않고, 최저/최고 상품의 브랜드·원산지·등급을 같이 저장)
     # 수입돈육: 우육과 같은 방식. 국가 목록은 부위마다 화면의 "국가" 필터에서 자동으로 읽음(그 부위에 있는 나라만 나옴)
     "수입냉장돈육": {"url": SUB + "51", "grades": ["전체"], "nograde": True, "group": "냉장", "countries": "auto"},
@@ -629,10 +629,15 @@ def run_category(page, con, day, cat, cfg, only, resume):
         if ctry == "auto":
             ctry = page.evaluate(JS_COUNTRY_LABELS) or []
             print(f"  {part}: 국가 {ctry}")
-        variants = [(None, g) for g in grades_cfg] + [(c, "국가:" + c) for c in ctry]
-        todo = [(c, g) for c, g in variants if (dbcat, part, g) not in done]
+        # variants: (국가 버튼, 등급 버튼, 저장 이름)
+        variants = [(None, None if nograde else g, g) for g in grades_cfg] + [(c, None, "국가:" + c) for c in ctry]
+        if cfg.get("split"):                               # 수입냉장우육: 등급별로도(저장 이름은 상품 원산지를 붙여 "미국:CH", "호주:MB5")
+            labs = get_grade_labels(page) or []
+            print(f"  {part}: 등급 {labs}")
+            variants += [(None, l, "등급:" + l) for l in labs]
+        todo = [(c, gb, g) for c, gb, g in variants if (dbcat, part, g) not in done]
         if True:
-            for country, grade in todo:
+            for country, gbtn, grade in todo:
                 tag = f"{dbcat}/{part}/{grade}"
                 try:
                     if country:
@@ -640,13 +645,15 @@ def run_category(page, con, day, cat, cfg, only, resume):
                         if cs != "OK":
                             print(f"  {part}/{country}: 국가 버튼 없음({cs})")
                             continue
-                    st = "OK" if nograde else click_grade(page, grade)
+                    st = click_grade(page, gbtn) if gbtn else "OK"
                     if st == "NO_GRADE_ROW":
                         print(f"[실패] {dbcat}/{part}: 등급 버튼이 12초 안에 안 나타남 (이 부위는 건너뜀, 나중에 --resume 으로 재시도)", file=sys.stderr, flush=True)
                         dump_debug(page, f"{dbcat}_{part}_nogradeRow")
                         break
                     if st.startswith("NO_BUTTON"):
                         print(f"  {part}/{grade}: 해당 등급 없음")
+                        if grade.startswith("등급:"):
+                            continue
                         sv({"day": day, "part": part, "grade_f": grade, "total": 0})
                         continue
                     if st != "OK":
@@ -662,7 +669,7 @@ def run_category(page, con, day, cat, cfg, only, resume):
                         pass
                     continue
                 try:
-                    if not nograde or country:
+                    if gbtn or country:
                         clear_filters(page)                      # 다음 조합을 위해 필터 초기화
                 except Exception:
                     pass
@@ -670,11 +677,15 @@ def run_category(page, con, day, cat, cfg, only, resume):
                 hi_all, hi = top_pair(high_rows)
                 if not lo_all or not hi_all or not total:
                     print(f"  {dbcat}/{part}/{grade}: 상품 없음")
+                    if grade.startswith("등급:"):
+                        continue
                     sv({"day": day, "part": part, "grade_f": grade, "total": 0})
                     continue
                 if not lo or not hi:
                     print(f"[주의] {part}/{grade}: 맨 위 30건이 모두 명품이라 일반 상품 가격을 못 찾음 (건너뜀)")
                     continue
+                if grade.startswith("등급:"):                    # 원산지를 붙여 저장
+                    grade = (lo.get("origin") or hi.get("origin") or "기타") + ":" + grade[3:]
                 if lo["price_kg"] > hi["price_kg"]:
                     print(f"[주의] {part}/{grade}: 정렬이 반대로 적용됨(최저>최고). 확인 필요")
                 rec = {"day": day, "part": part, "grade_f": grade, "total": total, "pgrp": lab or group,
