@@ -1196,7 +1196,9 @@ function tabTable(cv,c){
       <input id="tq" class="inp" type="search" placeholder="부위 검색" value="${esc(s.q)}">
       ${zones.length>1?`<div class="seg" id="tz"><button data-v="">전체</button>${zones.map(z=>`<button data-v="${z}">${z}</button>`).join("")}</div>`:""}
       <label class="tgl ${s.fav?"on":""}" id="tfl"><input type="checkbox" id="tf" ${s.fav?"checked":""}>★ 즐겨찾기만</label>
+      <span style="flex:1"></span><button class="btn noprint" id="cti">🖼 이미지</button><button class="btn noprint" id="ctp"><svg class="i"><use href="#i-print"/></svg>인쇄</button>
     </div>
+    <div class="pronly">${printBar()}</div>
     <div class="bar-tools">
       ${multi?`<span class="lbl">등급</span><div class="seg" id="tg"><button data-v="all">전체 등급</button>${x.grades.map(g=>`<button data-v="${esc(g)}">${esc(g)}</button>`).join("")}</div>`:""}
       ${x.origins.length?`<span class="lbl">원산지</span><div class="seg" id="to"><button data-v="">전체</button>${x.origins.map(o=>`<button data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`:""}
@@ -1211,6 +1213,13 @@ function tabTable(cv,c){
   $("#tf").onchange=e=>{s.fav=e.target.checked;tabTable(cv,c)};
   $("#ts").onchange=e=>{s.sort=e.target.value;draw()};
   $("#tq").oninput=e=>{s.q=e.target.value.trim();draw()};
+  const curPs=()=>{const f=favs();return x.parts.filter(p=>(!s.zone||grp(c,p)===s.zone)&&(!s.q||nm(p).includes(s.q))&&(!s.fav||f.includes(c+"|"+p)))};
+  $("#ctp").onclick=()=>printGate();
+  $("#cti").onclick=()=>printGate(()=>{const ps=curPs();if(!ps.length){toast("저장할 부위가 없어요");return}
+    const gl=s.origin?"원산지 "+s.origin:(multi&&s.grade!=="all"?s.grade+" 등급":"");
+    const title=`${c} · 등급별 단가표${gl?" · "+gl:""}${s.zone?" · "+s.zone:""}${s.fav?" · 즐겨찾기":""}`;
+    if(multi&&s.grade==="all"&&!s.origin)saveCanvases(gradeCanvases(c,ps,title),c+"_등급별");
+    else savePriceImages(gradeListData(c,ps,s.origin?"국가:"+s.origin:(multi?s.grade:x.grades[0])),title)});
   const draw=()=>{
     const f=favs();
     let ps=x.parts.filter(p=>(!s.zone||grp(c,p)===s.zone)&&(!s.q||nm(p).includes(s.q))&&(!s.fav||f.includes(c+"|"+p)));
@@ -2934,8 +2943,11 @@ function priceCanvases(data,title,opt={}){
 }
 async function savePriceImages(data,title,opt={}){
   if(!data.length){toast("저장할 단가가 없어요");return}
-  const pages=priceCanvases(data,title,opt),d=baseDay();
-  const files=await Promise.all(pages.map(async(cv,i)=>new File([await blobOf(cv)],`금천미트_단가표_${d}${pages.length>1?"_"+(i+1):""}.png`,{type:"image/png"})));
+  return saveCanvases(priceCanvases(data,title,opt),"단가표");
+}
+async function saveCanvases(pages,name){
+  const d=baseDay();
+  const files=await Promise.all(pages.map(async(cv,i)=>new File([await blobOf(cv)],`금천미트_${name}_${d}${pages.length>1?"_"+(i+1):""}.png`,{type:"image/png"})));
   const bg=document.createElement("div");bg.className="sheet-bg";bg.style.zIndex=70;document.body.appendChild(bg);
   const close=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)close()};
   bg.innerHTML=`<div class="sheet" role="dialog" aria-label="이미지로 저장"><div class="sh-h"><h3>🖼 단가표 이미지 (${pages.length}장)</h3><button class="sh-x" aria-label="닫기">✕</button></div>
@@ -3017,6 +3029,51 @@ async function bindCollect(ctx){
     catch(e){toast("시작하지 못했어요. 인터넷 연결을 확인해 주세요");b.disabled=false;b.textContent="지금 전체 수집 (약 50분)"}};
   colStatus();clearInterval(COL.timer);
   COL.timer=setInterval(()=>{if(R.r!=="admin"||!$("#colSt")){clearInterval(COL.timer);return}colStatus()},30000);
+}
+
+// ── 등급별 페이지 이미지: 여러 등급이면 부위×등급 표, 한 등급이면 일반 단가표 모양 ──
+function gradeCanvases(c,ps,title){
+  const x=D.info[c],G=x.grades,W=1240,H=1754,M=34,AC="#8b2e2e",INK="#1d2127",SUB="#6c717a",LINE="#e6e1d9";
+  const PW=G.length>6?190:220,CW=(W-2*M-PW)/G.length,RH=46,HH=40,GH=28;
+  const pages=[];let g,y,top,maxY=0;
+  const head=()=>{g.fillStyle="#f1eee9";g.fillRect(M,y,W-2*M,HH);g.fillStyle=SUB;g.font=`800 15px ${FONT}`;g.fillText("부위",M+10,y+26);
+    g.textAlign="right";G.forEach((gr,i)=>{g.fillStyle=INK;g.font=`800 16px ${FONT}`;g.fillText(fitText(g,gr,CW-14,16,800,10),M+PW+CW*(i+1)-10,y+20);
+      g.fillStyle=SUB;g.font=`600 11px ${FONT}`;g.fillText("최저 / 최고",M+PW+CW*(i+1)-10,y+35)});g.textAlign="left";y+=HH};
+  const newPage=()=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");pages.push(cv);
+    g.fillStyle="#fff";g.fillRect(0,0,W,H);g.textBaseline="alphabetic";
+    g.fillStyle=INK;g.textAlign="center";g.font=`800 30px ${FONT}`;g.fillText("동원 금천미트 도매 시세",W/2,M+30);g.textAlign="left";
+    g.font=`700 19px ${FONT}`;g.fillText(fitText(g,title,W-2*M-110,19,700),M,M+72);
+    g.font=`600 14px ${FONT}`;g.fillStyle=SUB;g.fillText(`${dayK(baseDay())} 수집 · Kg당 원 · 굵은 숫자 최저가 / 회색 최고가`,M,M+96);
+    qrDraw(g,srcURL("img"),W-M-88,M+14,88);g.fillStyle=meta(c).c;g.fillRect(M,M+110,W-2*M,3);
+    top=M+126;y=top;head()};
+  const need=h=>{if(y+h>H-M-14)newPage()};
+  newPage();let last="";
+  for(const p of ps){
+    const gp=grp(c,p);
+    if(gp!==last&&ps.length>6){need(GH+RH);g.fillStyle="#f7f4ef";g.fillRect(M,y,W-2*M,GH);g.fillStyle=SUB;g.font=`800 14px ${FONT}`;g.fillText(gp,M+10,y+19);y+=GH;last=gp}
+    need(RH);
+    g.fillStyle=LINE;g.fillRect(M,y+RH-1,W-2*M,1);
+    g.fillStyle=INK;g.font=`700 16px ${FONT}`;g.fillText(fitText(g,nm(p),PW-16,16,700,10),M+10,y+29);
+    g.textAlign="right";
+    G.forEach((gr,i)=>{const r=getR(c,x.today,p,gr),xr=M+PW+CW*(i+1)-10;
+      if(!r){g.fillStyle="#b3b7bd";g.font=`600 13px ${FONT}`;g.fillText(x.seen.has(p+"|"+gr)?"품절":"-",xr,y+29);return}
+      g.fillStyle=INK;g.font=`800 17px ${FONT}`;g.fillText(won(r.min_kg),xr,y+22);
+      g.fillStyle=SUB;g.font=`600 12px ${FONT}`;g.fillText(won(r.max_kg),xr,y+39)});
+    g.textAlign="left";y+=RH;maxY=Math.max(maxY,y)}
+  if(pages.length===1&&maxY+70<H){const cc=document.createElement("canvas");cc.width=W;cc.height=Math.max(600,maxY+70);const cg=cc.getContext("2d");cg.fillStyle="#fff";cg.fillRect(0,0,W,cc.height);cg.drawImage(pages[0],0,0);pages[0]=cc}
+  pages.forEach((cv,i)=>{const Hh=cv.height,cx=cv.getContext("2d");cx.fillStyle=SUB;cx.font=`600 13px ${FONT}`;cx.textAlign="right";cx.fillText(`${i+1} / ${pages.length}`,W-M,Hh-M+6);cx.textAlign="left";
+    cx.fillText("winnerhyp-cyber.github.io/meat-price · 시세는 실시간 수집 데이터를 기반으로 하며 실제 판매가는 변동될 수 있습니다.",M,Hh-M+6)});
+  return pages;
+}
+// 한 등급(또는 원산지)만 볼 때: 일반 단가표 모양으로
+function gradeListData(c,ps,gk){
+  const x=D.info[c],rows=[];let last="";
+  ps.forEach(p=>{const gp=grp(c,p);if(gp!==last&&ps.length>6){rows.push({gr:gp});last=gp}
+    const r=getR(c,x.today,p,gk);
+    if(!r){if(x.seen.has(p+"|"+gk))rows.push({p,so:1});return}
+    const o=x.prev?getR(c,x.prev,p,gk):null;
+    rows.push({p,lo:r,hi:r,tl:brandTxt(r,"min"),th:brandTxt(r,"max"),pc:o&&o.min_kg?pctOf(r.min_kg,o.min_kg):null})});
+  return[{c,x,n:rows.filter(r=>!r.gr).length,rows}];
 }
 
 window.addEventListener("fbauth",()=>{if(R.r==="admin")route()});
