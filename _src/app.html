@@ -576,17 +576,17 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
   .note{display:none!important}
   /* 등급별 페이지 인쇄: 한 장에 최대한 */
   body[data-r=c] .card.ch{padding:2mm 3mm!important;margin:0 0 2mm!important}body[data-r=c] .card.ch .sum,body[data-r=c] .card.ch .meta{display:none!important}body[data-r=c] .card.ch h2{font-size:12pt;margin:0}
-  table.pt{min-width:0!important}.pt th{padding:1px 3px!important;font-size:8px!important}.pt th small{font-size:6.5px!important}
-  .pt td{padding:1px 3px!important;font-size:8px}.pt tr.gr td{padding:1px 3px!important;font-size:8px!important}
-  .mm{line-height:1.08!important;gap:0 3px!important}.mm i{font-size:6.5px!important}.mm .mn{font-size:9px!important}.mm .mx{font-size:8px!important}.mm .bd{font-size:6.5px!important;max-width:6em}
-  .pcs{grid-template-columns:repeat(3,1fr)!important;gap:1.5mm!important}.pc{padding:1.5mm 2mm!important;break-inside:avoid}.pc-h{font-size:9px!important;margin-bottom:1px!important}
-  .pc-r{padding:0!important;font-size:8px!important;gap:0 4px!important}.pc-r .g{font-size:8px!important}.pc-r.hd{font-size:6.5px!important}.pc-r .bd{font-size:6.5px!important}
-  .lr{padding:1px 0!important;font-size:8.5px!important}
+  table.pt{min-width:0!important}.pt th{padding:3px 5px!important;font-size:10px!important}.pt th small{font-size:8px!important}
+  .pt td{padding:3px 5px!important;font-size:10px}.pt tr.gr td{padding:2px 5px!important;font-size:10px!important}
+  .mm{line-height:1.2!important;gap:0 4px!important}.mm i{font-size:8px!important}.mm .mn{font-size:11.5px!important}.mm .mx{font-size:10px!important}.mm .bd{font-size:8px!important;max-width:7em}
+  .pcs{grid-template-columns:repeat(2,1fr)!important;gap:2mm!important}.pc{padding:2mm 3mm!important;break-inside:avoid}.pc-h{font-size:11px!important;margin-bottom:2px!important}
+  .pc-r{padding:1px 0!important;font-size:10px!important;gap:0 6px!important}.pc-r .g{font-size:10px!important}.pc-r.hd{font-size:8px!important}.pc-r .bd{font-size:8px!important}
+  .lr{padding:2px 0!important;font-size:10.5px!important}
   body[data-r=c] .top,body[data-r=c] footer.ft,body[data-r=c] #extras{display:none!important}body[data-r=c] .pbar{margin:0 0 1.5mm!important}body[data-r=c] .pbar .qr{width:9mm;height:9mm}
   body[data-r=c] .card.ch{display:flex!important;align-items:center}body[data-r=c] .card.ch h2 .ico{font-size:10pt}
   .pt tr.gr td{padding:0 3px!important;line-height:1.1!important}
-  .pt .pl{font-size:8.5px!important;padding:0!important}.pt .pn{gap:0!important}.pt td{line-height:1!important}
-  .mm{line-height:1!important}.mm .mn{font-size:8.5px!important}.mm .mx{font-size:7.5px!important}.mm .bd{font-size:6px!important;line-height:1!important}
+  .pt .pl{font-size:11px!important;padding:0!important}.pt .pn{gap:0!important}
+  .tw{overflow:visible!important}table.pt{width:100%!important;table-layout:fixed}.pt th:first-child,.pt td:first-child{width:15%}.pt td{white-space:normal!important}.mm .bd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:6.5em}
 }
 </style>
 </head>
@@ -3049,8 +3049,8 @@ function gradeCanvases(c,ps,title){
   const x=D.info[c],G=x.grades,W=1240,M=34,AC="#8b2e2e",INK="#1d2127",SUB="#6c717a",LINE="#e6e1d9";
   // 한 장에 다 들어가게: 줄 높이를 46→최소 32까지 줄이고, 그래도 넘치면 세로로 조금 길게
   const nG=ps.length>6?ps.filter((p,i)=>i===0||grp(c,p)!==grp(c,ps[i-1])).length:0,TOP=M+126,HH=34;
-  const avail=1754-TOP-HH-M-24,k=Math.max(32,Math.min(46,Math.floor((avail-nG*24)/Math.max(1,ps.length))))/46;
-  const RH=Math.round(46*k),GH=Math.max(22,Math.round(28*k)),H=Math.max(1754,TOP+HH+ps.length*RH+nG*GH+M+24);
+  const avail=1754-TOP-HH-M-24,k=Math.max(40,Math.min(46,Math.floor((avail-nG*24)/Math.max(1,ps.length))))/46;
+  const RH=Math.round(46*k),GH=Math.max(22,Math.round(28*k)),H=1754;   // 넘치면 다음 장으로
   const F=n=>Math.max(9,Math.round(n*k));
   const PW=G.length>6?190:220,CW=(W-2*M-PW)/G.length;
   const pages=[];let g,y,top,maxY=0;
