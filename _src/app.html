@@ -841,6 +841,11 @@ const GRP_ORDER=["냉장","냉동","뼈·부산물"];
 // 종류별 묶음 순서: 기본 묶음 먼저, 나머지는 나온 순서대로
 const zonesOf=(c,ps)=>{const s=[...new Set(ps.map(p=>grp(c,p)))];return s.sort((a,b)=>{const i=GRP_ORDER.indexOf(a),j=GRP_ORDER.indexOf(b);return (i<0?9:i)-(j<0?9:j)||s.indexOf(a)-s.indexOf(b)})};
 const isC=g=>typeof g==="string"&&g.startsWith("국가:");
+// 수입냉장우육 국가별 등급: "미국:CH", "호주:MB5" 처럼 저장됨
+const isS=g=>typeof g==="string"&&!isC(g)&&g.includes(":");const isX=g=>isC(g)||isS(g);
+const gN=g=>isC(g)?g.slice(3):g.replace(/^[^:]+:/,"");const gL=g=>isC(g)?g.slice(3):g.replace(":"," ");
+const SUB_ORDER=["PR","CAB","CH(SRA)","CH","CH(SS)","PSA","SEL","SE","UN","BEEF","MB9+","MB8+","MB7+","MB6+","MB6","MB5","MB4+","MB4-5","MB4","MB3","MB2","GF","YP/GF","YP","S","A"];
+const sortSub=a=>[...SUB_ORDER.filter(x=>a.includes(x)),...a.filter(x=>!SUB_ORDER.includes(x)).sort()];
 const PGC=new Set(["계육","양육","염소","세절육"]);
 const grp=(c,p)=>PGC.has(c)?((D.pg&&D.pg.get(c+"|"+p))||"기타"):c.startsWith("수입냉동")?(BONE2.some(x=>p.startsWith(x))?"뼈·부산물":"냉동")
   :c.startsWith("수입냉장")?"냉장"
@@ -896,9 +901,11 @@ function catInfo(c){
   const wkx=wkC.length>0;
   const prev=wkx?wkC[wkC.length-1]:(bf.length?bf[0]:(days.filter(d=>d<today)[0]||null));
   const todayRows=byDay[today]||[];
-  const main=todayRows.filter(r=>!isC(r.grade_f));
-  const grades=sortGrades([...new Set(rs.filter(r=>!isC(r.grade_f)).map(r=>r.grade_f))]);
+  const main=todayRows.filter(r=>!isX(r.grade_f));
+  const grades=sortGrades([...new Set(rs.filter(r=>!isX(r.grade_f)).map(r=>r.grade_f))]);
   const origins=[...new Set(rs.filter(r=>isC(r.grade_f)).map(r=>r.grade_f.slice(3)))];
+  const subs={};rs.filter(r=>isS(r.grade_f)).forEach(r=>{const[k,g]=r.grade_f.split(":");(subs[k]=subs[k]||new Set).add(g)});
+  Object.keys(subs).forEach(k=>subs[k]=sortSub([...subs[k]]).map(g=>k+":"+g));
   const seen=new Set(rs.filter(r=>r.day<today).map(r=>r.part+"|"+r.grade_f));
   const ps=[];todayRows.forEach(r=>{if(!ps.includes(r.part))ps.push(r.part)});
   rs.forEach(r=>{if(r.day<today&&!ps.includes(r.part))ps.push(r.part)});
@@ -926,9 +933,9 @@ function catInfo(c){
     movesM.push({c,r,o,p:pctOf(r.min_kg,o.min_kg),thin:r.total<=3||o.total<=3,low:h.length>=5&&r.min_kg<Math.min(...h.map(x=>x.min_kg))})}
   // 가격 지수 (첫날=100, 공통 품목 평균 변동을 이어 붙임)
   const fd=full.slice(-60), idx=[];let v=100;
-  fd.forEach((d,i)=>{if(i){const pd=fd[i-1],rr=[];for(const r of byDay[d])if(!isC(r.grade_f)){const o=D.dk.get(pd+"|"+K(c,r.part,r.grade_f));if(o&&o.min_kg){const t=r.min_kg/o.min_kg;if(t>0.5&&t<2)rr.push(t)}}
+  fd.forEach((d,i)=>{if(i){const pd=fd[i-1],rr=[];for(const r of byDay[d])if(!isX(r.grade_f)){const o=D.dk.get(pd+"|"+K(c,r.part,r.grade_f));if(o&&o.min_kg){const t=r.min_kg/o.min_kg;if(t>0.5&&t<2)rr.push(t)}}
     if(rr.length)v*=rr.reduce((a,b)=>a+b,0)/rr.length}idx.push(v)});
-  return{c,days,full,today,prev,wkx,prevM,mox,movesM,todayRows,main,grades,origins,seen,parts,moves,comp,avg,idx,idxDays:fd,
+  return{c,days,full,today,prev,wkx,prevM,mox,movesM,todayRows,main,grades,origins,subs,seen,parts,moves,comp,avg,idx,idxDays:fd,
     ups:moves.filter(m=>m.p>0).length,dns:moves.filter(m=>m.p<0).length,items:main.length};
 }
 const getR=(c,d,p,g)=>D.dk.get(d+"|"+K(c,p,g));
@@ -1087,7 +1094,7 @@ function catCards(){
       <div class="cc-t">${t?`가장 큰 변동 · ${esc(nm(t.r.part))}${t.r.grade_f!=="전체"?" "+esc(t.r.grade_f):""} <b style="color:${t.p>0?"var(--up)":"var(--dn)"}">${t.p>0?"+":""}${t.p.toFixed(1)}%</b>`:"큰 변동 없음"}</div></a>`}).join("")}</div>`;
 }
 function favRows(f){
-  return f.map(([c,p])=>{const x=D.info[c];const rs=x.todayRows.filter(r=>r.part===p&&!isC(r.grade_f));
+  return f.map(([c,p])=>{const x=D.info[c];const rs=x.todayRows.filter(r=>r.part===p&&!isX(r.grade_f));
     if(!rs.length)return `<div class="lr"><div class="pn">${starBtn(c,p)}<span class="cchip" style="--c:${meta(c).c}">${esc(c)}</span><b>${esc(nm(p))}</b></div><div><span class="so">품절</span></div><div></div><div></div></div>`;
     const lo=rs.reduce((a,b)=>b.min_kg<a.min_kg?b:a),hi=rs.reduce((a,b)=>b.max_kg>a.max_kg?b:a);
     const mv=x.moves.filter(m=>m.r.part===p);const mp=mv.length?mv.sort((a,b)=>Math.abs(b.p)-Math.abs(a.p))[0]:null;
@@ -1104,7 +1111,7 @@ function ctSection(c,ps){
   const x=D.info[c];
       let last="",rows="";
       ps.forEach(p=>{const g=grp(c,p);if(g!==last&&ps.length>6){rows+=`<tr class="gr"><td colspan="4">${g}</td></tr>`;last=g}
-        const rs=x.todayRows.filter(r=>r.part===p&&!isC(r.grade_f));
+        const rs=x.todayRows.filter(r=>r.part===p&&!isX(r.grade_f));
         if(!rs.length){rows+=`<tr><td class="n">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}">${esc(nm(p))}</button></td><td colspan="3"><span class="so">품절</span></td></tr>`;return}
         const lo=rs.reduce((a,b)=>b.min_kg<a.min_kg?b:a),hi=rs.reduce((a,b)=>b.max_kg>a.max_kg?b:a);
         const o=pmin(c,x.prev,p);const pc=o&&o.min_kg?pctOf(lo.min_kg,o.min_kg):null;
@@ -1203,9 +1210,14 @@ function viewCat(v,c,tab){
 function tabTable(cv,c){
   const x=D.info[c],s=cst(c);R.wide=wideNow();
   const zones=zonesOf(c,x.parts);
-  const multi=x.grades.length>1;
-  if(s.grade!=="all"&&!x.grades.includes(s.grade))s.grade="all";
+  const subK=Object.keys(x.subs||{});
+  if(s.sg&&!subK.includes(s.sg))s.sg="";
+  if(s.sg)s.origin="";
+  const G=s.sg?x.subs[s.sg]:x.grades;
+  const multi=G.length>1;
+  if(s.grade!=="all"&&!G.includes(s.grade))s.grade="all";
   if(s.origin&&!x.origins.includes(s.origin))s.origin="";
+  const hasG=p=>!s.sg||G.some(g=>getR(c,x.today,p,g)||x.seen.has(p+"|"+g));
   cv.innerHTML=`<div class="bar-tools">
       <input id="tq" class="inp" type="search" placeholder="부위 검색" value="${esc(s.q)}">
       ${zones.length>1?`<div class="seg" id="tz"><button data-v="">전체</button>${zones.map(z=>`<button data-v="${z}">${z}</button>`).join("")}</div>`:""}
@@ -1214,33 +1226,34 @@ function tabTable(cv,c){
     </div>
     <div class="pronly">${printBar()}</div>
     <div class="bar-tools">
-      ${multi?`<span class="lbl">등급</span><div class="seg" id="tg"><button data-v="all">전체 등급</button>${x.grades.map(g=>`<button data-v="${esc(g)}">${esc(g)}</button>`).join("")}</div>`:""}
-      ${x.origins.length?`<span class="lbl">원산지</span><div class="seg" id="to"><button data-v="">전체</button>${x.origins.map(o=>`<button data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`:""}
+      ${subK.length?`<span class="lbl">보기</span><div class="seg" id="tsg"><button data-v="">원산지별</button>${subK.map(k=>`<button data-v="${esc(k)}">${esc(k)} 등급별</button>`).join("")}</div>`:""}
+      ${multi?`<span class="lbl">등급</span><div class="seg" id="tg"><button data-v="all">전체 등급</button>${G.map(g=>`<button data-v="${esc(g)}">${esc(gN(g))}</button>`).join("")}</div>`:""}
+      ${x.origins.length&&!s.sg?`<span class="lbl">원산지</span><div class="seg" id="to"><button data-v="">전체</button>${x.origins.map(o=>`<button data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`:""}
       <select id="ts" class="inp noprint" style="${multi&&s.grade==="all"?"display:none":""}"><option value="part">부위순</option><option value="asc">최저가 싼 순</option><option value="desc">최저가 비싼 순</option></select>
     </div>
     <div id="tout"></div>
     <div class="note">${multi&&s.grade==="all"?"굵은 숫자가 Kg당 <b>최저가</b>, 회색이 <b>최고가</b>예요. 부위 이름을 누르면 브랜드와 추이를 볼 수 있어요. ":"부위 이름을 누르면 등급·원산지별 가격과 추이를 볼 수 있어요. "}※ 는 상품 3개 이하(참고용).</div>`;
   const on=(id,val)=>{const el=$(id);if(el)el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===val))};
-  on("#tz",s.zone);on("#tg",s.grade);on("#to",s.origin);$("#ts").value=s.sort;
+  on("#tz",s.zone);on("#tsg",s.sg||"");on("#tg",s.grade);on("#to",s.origin);$("#ts").value=s.sort;
   const segH=(id,key)=>{const el=$(id);if(el)el.onclick=e=>{const b=e.target.closest("button");if(!b)return;s[key]=b.dataset.v;tabTable(cv,c)}};
-  segH("#tz","zone");segH("#tg","grade");segH("#to","origin");
+  segH("#tz","zone");segH("#tsg","sg");segH("#tg","grade");segH("#to","origin");
   $("#tf").onchange=e=>{s.fav=e.target.checked;tabTable(cv,c)};
   $("#ts").onchange=e=>{s.sort=e.target.value;draw()};
   $("#tq").oninput=e=>{s.q=e.target.value.trim();draw()};
-  const curPs=()=>{const f=favs();return x.parts.filter(p=>(!s.zone||grp(c,p)===s.zone)&&(!s.q||nm(p).includes(s.q))&&(!s.fav||f.includes(c+"|"+p)))};
+  const curPs=()=>{const f=favs();return x.parts.filter(p=>(!s.zone||grp(c,p)===s.zone)&&(!s.q||nm(p).includes(s.q))&&(!s.fav||f.includes(c+"|"+p))&&hasG(p))};
   $("#ctp").onclick=()=>printGate();
   $("#cti").onclick=()=>printGate(()=>{const ps=curPs();if(!ps.length){toast("저장할 부위가 없어요");return}
-    const gl=s.origin?"원산지 "+s.origin:(multi&&s.grade!=="all"?s.grade+" 등급":"");
+    const gl=(s.sg?s.sg+" 등급별":"")+(s.origin?"원산지 "+s.origin:(multi&&s.grade!=="all"?(s.sg?" ":"")+gN(s.grade)+" 등급":""));
     const title=`${c} · 등급별 단가표${gl?" · "+gl:""}${s.zone?" · "+s.zone:""}${s.fav?" · 즐겨찾기":""}`;
-    if(multi&&s.grade==="all"&&!s.origin)saveCanvases(gradeCanvases(c,ps,title),c+"_등급별");
-    else savePriceImages(gradeListData(c,ps,s.origin?"국가:"+s.origin:(multi?s.grade:x.grades[0])),title)});
+    if(multi&&s.grade==="all"&&!s.origin)saveCanvases(gradeCanvases(c,ps,title,G),c+(s.sg?"_"+s.sg:"")+"_등급별");
+    else savePriceImages(gradeListData(c,ps,s.origin?"국가:"+s.origin:(multi?s.grade:G[0])),title)});
   const draw=()=>{
     const f=favs();
-    let ps=x.parts.filter(p=>(!s.zone||grp(c,p)===s.zone)&&(!s.q||nm(p).includes(s.q))&&(!s.fav||f.includes(c+"|"+p)));
+    let ps=x.parts.filter(p=>(!s.zone||grp(c,p)===s.zone)&&(!s.q||nm(p).includes(s.q))&&(!s.fav||f.includes(c+"|"+p))&&hasG(p));
     const out=$("#tout");
     if(!ps.length){out.innerHTML=`<div class="card empty">${s.fav?"즐겨찾기한 부위가 없어요. 부위 앞의 ☆를 눌러 추가하세요.":"조건에 맞는 부위가 없어요."}</div>`;return}
-    if(multi&&s.grade==="all"&&!s.origin)out.innerHTML=R.wide?wideTable(c,ps):`<div class="noprint">${partCards(c,ps)}</div><div class="pronly">${wideTable(c,ps)}</div>`;
-    else out.innerHTML=listRows(c,ps,s.origin?"국가:"+s.origin:(multi?s.grade:x.grades[0]),s.sort);
+    if(multi&&s.grade==="all"&&!s.origin)out.innerHTML=R.wide?wideTable(c,ps,G):`<div class="noprint">${partCards(c,ps,G)}</div><div class="pronly">${wideTable(c,ps,G)}</div>`;
+    else out.innerHTML=listRows(c,ps,s.origin?"국가:"+s.origin:(multi?s.grade:G[0]),s.sort);
   };draw();
 }
 function cellMM(c,p,g){
@@ -1248,20 +1261,20 @@ function cellMM(c,p,g){
   if(!r)return x.seen.has(p+"|"+g)?`<span class="so">품절</span>`:`<span class="na">-</span>`;
   return `<span class="mm"><i>저</i><span class="mn">${imgBtn(r,won(r.min_kg))}</span>${bdT(r,"min")||"<span></span>"}<i>고</i><span class="mx">${imgBtn(r,won(r.max_kg),"max")}</span>${bdT(r,"max")||"<span></span>"}</span>${thinMark(r)}`;
 }
-function wideTable(c,ps){
-  const x=D.info[c];let last="",rows="";
-  ps.forEach(p=>{const g=grp(c,p);if(g!==last){rows+=`<tr class="gr"><td colspan="${x.grades.length+1}">${g}</td></tr>`;last=g}
-    rows+=`<tr><td><div class="pn">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}">${esc(nm(p))}</button></div></td>${x.grades.map(gr=>`<td>${cellMM(c,p,gr)}</td>`).join("")}</tr>`});
-  return `<div class="tw"><table class="pt"><thead><tr><th>부위</th>${x.grades.map(g=>`<th>${esc(g)}<small>최저 / 최고</small></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+function wideTable(c,ps,G){
+  const x=D.info[c];G=G||x.grades;let last="",rows="";
+  ps.forEach(p=>{const g=grp(c,p);if(g!==last){rows+=`<tr class="gr"><td colspan="${G.length+1}">${g}</td></tr>`;last=g}
+    rows+=`<tr><td><div class="pn">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}">${esc(nm(p))}</button></div></td>${G.map(gr=>`<td>${cellMM(c,p,gr)}</td>`).join("")}</tr>`});
+  return `<div class="tw"><table class="pt"><thead><tr><th>부위</th>${G.map(g=>`<th>${esc(gN(g))}<small>최저 / 최고</small></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
-function partCards(c,ps){
-  const x=D.info[c];let last="",o="";
+function partCards(c,ps,G){
+  const x=D.info[c];G=G||x.grades;let last="",o="";
   ps.forEach(p=>{const g=grp(c,p);if(g!==last){o+=`<div class="sec-t" style="margin:14px 2px 4px;font-size:14px;grid-column:1/-1">${g}</div>`;last=g}
     o+=`<div class="card pc"><div class="pc-h">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}">${esc(nm(p))}</button><span class="tag">${g}</span></div>
       <div class="pc-r hd"><span>등급</span><span>최저</span><span>최고</span></div>
-      ${x.grades.map(gr=>{const r=getR(c,x.today,p,gr);
-        if(!r)return x.seen.has(p+"|"+gr)?`<div class="pc-r"><span class="g">${esc(gr)}</span><span style="grid-column:2/4;text-align:right"><span class="so">품절</span></span></div>`:"";
-        return `<div class="pc-r"><span class="g">${esc(gr)}</span><span class="mn">${imgBtn(r,won(r.min_kg))}${thinMark(r)}${bdT(r,"min")}</span><span class="mx">${imgBtn(r,won(r.max_kg),"max")}${bdT(r,"max")}</span></div>`}).join("")}</div>`});
+      ${G.map(gr=>{const r=getR(c,x.today,p,gr);
+        if(!r)return x.seen.has(p+"|"+gr)?`<div class="pc-r"><span class="g">${esc(gN(gr))}</span><span style="grid-column:2/4;text-align:right"><span class="so">품절</span></span></div>`:"";
+        return `<div class="pc-r"><span class="g">${esc(gN(gr))}</span><span class="mn">${imgBtn(r,won(r.min_kg))}${thinMark(r)}${bdT(r,"min")}</span><span class="mx">${imgBtn(r,won(r.max_kg),"max")}${bdT(r,"max")}</span></div>`}).join("")}</div>`});
   return `<div class="pcs">${o}</div>`;
 }
 function listRows(c,ps,g,sort){
@@ -1303,13 +1316,13 @@ function tabCmp(cv,c){
 function tabTrend(cv,c){
   const x=D.info[c],s=cst(c);
   const keys=x.parts;if(!keys.includes(s.tp))s.tp=keys[0];
-  const gl=[...x.grades.filter(g=>getR(c,x.today,s.tp,g)||series(c,s.tp,g).length),...x.origins.map(o=>"국가:"+o).filter(g=>series(c,s.tp,g).length)];
+  const gl=[...x.grades.filter(g=>getR(c,x.today,s.tp,g)||series(c,s.tp,g).length),...x.origins.map(o=>"국가:"+o).filter(g=>series(c,s.tp,g).length),...Object.values(x.subs||{}).flat().filter(g=>series(c,s.tp,g).length)];
   if(!gl.includes(s.tg))s.tg=gl[0];
   const all=series(c,s.tp,s.tg),ss=s.tn?all.slice(-s.tn):all;
   const vals=ss.map(r=>r.min_kg),cur=ss[ss.length-1];
   cv.innerHTML=`<div class="card"><div class="bar-tools">
      <select id="tp" class="inp" style="flex:1 1 200px">${keys.map(p=>`<option value="${esc(p)}">${esc(nm(p))}</option>`).join("")}</select>
-     ${gl.length>1?`<select id="tg2" class="inp">${gl.map(g=>`<option value="${esc(g)}">${esc(isC(g)?g.slice(3)+"산":g)}</option>`).join("")}</select>`:""}
+     ${gl.length>1?`<select id="tg2" class="inp">${gl.map(g=>`<option value="${esc(g)}">${esc(isC(g)?g.slice(3)+"산":gL(g))}</option>`).join("")}</select>`:""}
      <div class="seg" id="tn"><button data-v="7">7일</button><button data-v="30">30일</button><button data-v="0">전체</button></div>
    </div>
    ${ss.length?`<div class="stats"><div><span>현재 최저가</span><b>${won(cur.min_kg)}</b></div><div><span>기간 최저</span><b style="color:var(--dn)">${won(Math.min(...vals))}</b></div><div><span>기간 최고</span><b style="color:var(--up)">${won(Math.max(...vals))}</b></div><div><span>기간 변동</span><b>${ss.length>1?badge(pctOf(cur.min_kg,ss[0].min_kg)):"-"}</b></div></div>`:""}
@@ -1374,7 +1387,7 @@ function viewMoves(v){
 // ───────────────────────── 부위 상세 (시트) ─────────────────────────
 function openSheet(c,p,g0){
   const x=D.info[c];if(!x)return;
-  const opts=[...x.grades,...x.origins.map(o=>"국가:"+o)].filter(g=>getR(c,x.today,p,g)||series(c,p,g).length);
+  const opts=[...x.grades,...x.origins.map(o=>"국가:"+o),...Object.values(x.subs||{}).flat()].filter(g=>getR(c,x.today,p,g)||series(c,p,g).length);
   let sel=opts.includes(g0)?g0:(opts.find(g=>getR(c,x.today,p,g))||opts[0]);
   const bg=document.createElement("div");bg.className="sheet-bg";document.body.appendChild(bg);
   const close=()=>{bg.remove();document.removeEventListener("keydown",esck)};const esck=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esck);
@@ -1386,10 +1399,10 @@ function openSheet(c,p,g0){
       <div style="display:flex;gap:6px;align-items:center;margin:0 0 12px"><span class="cchip" style="--c:${meta(c).c}">${esc(c)}</span><span class="tag">${grp(c,p)}</span><span style="font-size:12.5px;color:var(--sub)">기준일 ${x.today}</span></div>
       <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 12px;padding:0 8px 6px;font-size:11.5px;color:var(--mute);font-weight:700"><span style="min-width:3.4em">${x.origins.length?"구분":"등급"}</span><span>최저가 (원/Kg)</span><span>최고가 (원/Kg)</span></div>
       ${opts.map(g=>{const r=getR(c,x.today,p,g),o=x.prev&&getR(c,x.prev,p,g);
-        return `<div class="sh-r ${g===sel?"on":""}" data-sel="${esc(g)}"><span class="g">${esc(isC(g)?g.slice(3):g)}</span>
+        return `<div class="sh-r ${g===sel?"on":""}" data-sel="${esc(g)}"><span class="g">${esc(gL(g))}</span>
           ${r?`<div class="lp"><b>${imgBtn(r,won(r.min_kg))} ${o&&o.min_kg!==r.min_kg?badge(pctOf(r.min_kg,o.min_kg)):""}</b><em>${esc(brandTxt(r,"min"))}</em></div><div class="lp x"><b>${imgBtn(r,won(r.max_kg),"max")}</b><em>${esc(brandTxt(r,"max"))}</em></div>`
           :`<span><span class="so">품절</span></span><span></span>`}</div>`}).join("")}
-      <div class="card-h" style="margin:16px 0 4px;font-size:15px">최근 추이 <small>${esc(isC(sel)?sel.slice(3)+"산":sel)} · 최근 30회</small></div>
+      <div class="card-h" style="margin:16px 0 4px;font-size:15px">최근 추이 <small>${esc(isC(sel)?sel.slice(3)+"산":gL(sel))} · 최근 30회</small></div>
       ${chart({labels:ss.map(r=>r.day),series:[{n:"최저가",c:"var(--acc)",v:ss.map(r=>r.min_kg)},{n:"최고가",c:"#9aa0a8",v:ss.map(r=>r.max_kg)}],h:190})}
       <div class="legend"><span><i style="background:var(--acc)"></i>최저가</span><span><i style="background:#9aa0a8"></i>최고가</span></div>
       <a class="btn" style="width:100%;margin-top:14px" href="${link(c,"trend")}" id="shT">추이 크게 보기</a></div>`;
@@ -1457,7 +1470,7 @@ function viewPrint(v,onlyFav){
     if(AM==="sum"){
       let last="",rows="";
       ps.forEach(p=>{const g=grp(c,p);if(g!==last){rows+=`<tr class="gr"><td colspan="3">${g}</td></tr>`;last=g}
-        const rs=x.todayRows.filter(r=>r.part===p&&!isC(r.grade_f));
+        const rs=x.todayRows.filter(r=>r.part===p&&!isX(r.grade_f));
         if(!rs.length){rows+=`<tr><td>${starBtn(c,p)}${esc(nm(p))}</td><td colspan="2"><span class="so">품절</span></td></tr>`;return}
         const lo=rs.reduce((a,b)=>b.min_kg<a.min_kg?b:a),hi=rs.reduce((a,b)=>b.max_kg>a.max_kg?b:a);
         const t=(r,w)=>esc([r.grade_f!=="전체"&&!r[w+"_grade"]?r.grade_f:"",brandTxt(r,w)].filter(Boolean).join(" · "));
@@ -2699,7 +2712,7 @@ function featRows(src,max=10){
   for(const[c,p,g,label]of list){const x=D.info[c];if(!x)continue;
     let r=g?getR(c,x.today,p,g):null;if(!r)r=pmin(c,x.today,p);if(!r)continue;
     const o=x.prev?getR(c,x.prev,p,r.grade_f):null;
-    out.push({c,p,label:label||nm(p),g:r.grade_f!=="전체"&&!isC(r.grade_f)?r.grade_f:"",r,pct:o&&o.min_kg?pctOf(r.min_kg,o.min_kg):null,brand:bOnly(r,"min")});
+    out.push({c,p,label:label||nm(p),g:r.grade_f!=="전체"&&!isX(r.grade_f)?r.grade_f:"",r,pct:o&&o.min_kg?pctOf(r.min_kg,o.min_kg):null,brand:bOnly(r,"min")});
     if(out.length>=max)break}
   return out;
 }
@@ -2878,7 +2891,7 @@ function priceData(cats,fv,q){
     const ps=x.parts.filter(p=>(!q||nm(p).includes(q))&&(!fv||fv.includes(c+"|"+p)));if(!ps.length)continue;
     const rows=[];let last="";
     ps.forEach(p=>{const g=grp(c,p);if(g!==last&&ps.length>6){rows.push({gr:g});last=g}
-      const rs=x.todayRows.filter(r=>r.part===p&&!isC(r.grade_f));
+      const rs=x.todayRows.filter(r=>r.part===p&&!isX(r.grade_f));
       if(!rs.length){rows.push({p,so:1});return}
       const lo=rs.reduce((a,b)=>b.min_kg<a.min_kg?b:a),hi=rs.reduce((a,b)=>b.max_kg>a.max_kg?b:a);
       const o=pmin(c,x.prev,p);const pc=o&&o.min_kg?pctOf(lo.min_kg,o.min_kg):null;
@@ -3046,8 +3059,8 @@ async function bindCollect(ctx){
 }
 
 // ── 등급별 페이지 이미지: 여러 등급이면 부위×등급 표, 한 등급이면 일반 단가표 모양 ──
-function gradeCanvases(c,ps,title){
-  const x=D.info[c],G=x.grades,W=1240,M=34,AC="#8b2e2e",INK="#1d2127",SUB="#6c717a",LINE="#e6e1d9";
+function gradeCanvases(c,ps,title,GG){
+  const x=D.info[c],G=GG||x.grades,W=1240,M=34,AC="#8b2e2e",INK="#1d2127",SUB="#6c717a",LINE="#e6e1d9";
   // 한 장에 다 들어가게: 줄 높이를 46→최소 32까지 줄이고, 그래도 넘치면 세로로 조금 길게
   const nG=ps.length>6?ps.filter((p,i)=>i===0||grp(c,p)!==grp(c,ps[i-1])).length:0,TOP=M+126,HH=34;
   const avail=1754-TOP-HH-M-24,k=Math.max(40,Math.min(46,Math.floor((avail-nG*24)/Math.max(1,ps.length))))/46;
@@ -3056,7 +3069,7 @@ function gradeCanvases(c,ps,title){
   const PW=G.length>6?190:220,CW=(W-2*M-PW)/G.length;
   const pages=[];let g,y,top,maxY=0;
   const head=()=>{g.fillStyle="#f1eee9";g.fillRect(M,y,W-2*M,HH);g.fillStyle=SUB;g.font=`800 14px ${FONT}`;g.fillText("부위",M+10,y+22);
-    g.textAlign="right";G.forEach((gr,i)=>{g.fillStyle=INK;g.font=`800 15px ${FONT}`;g.fillText(fitText(g,gr,CW-14,15,800,10),M+PW+CW*(i+1)-10,y+17);
+    g.textAlign="right";G.forEach((gr,i)=>{g.fillStyle=INK;g.font=`800 15px ${FONT}`;g.fillText(fitText(g,gN(gr),CW-14,15,800,10),M+PW+CW*(i+1)-10,y+17);
       g.fillStyle=SUB;g.font=`600 10px ${FONT}`;g.fillText("최저 / 최고",M+PW+CW*(i+1)-10,y+30)});g.textAlign="left";y+=HH};
   const newPage=()=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");pages.push(cv);
     g.fillStyle="#fff";g.fillRect(0,0,W,H);g.textBaseline="alphabetic";
