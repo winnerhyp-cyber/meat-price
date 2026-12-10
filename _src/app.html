@@ -588,6 +588,7 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
   .pt .pl{font-size:11px!important;padding:0!important}.pt .pn{gap:0!important}
   .tw{overflow:visible!important}table.pt{width:100%!important;table-layout:fixed}.pt th:first-child,.pt td:first-child{width:15%}.pt td{white-space:normal!important}.mm .bd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:6.5em}
 }
+.pcsel{padding:12px 14px;margin:8px 0}.pcsel-h{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:14px}.pcsel-l{display:flex;flex-wrap:wrap;gap:6px}.pcsel .tgl{font-size:13px;height:auto;padding:7px 11px;gap:6px}.pcsel .tgl input{width:16px;height:16px}.pcsel .dot{width:8px;height:8px;border-radius:50%;display:inline-block}.btn.sm{padding:5px 10px;font-size:12.5px;min-height:0;height:auto}
 </style>
 </head>
 <body>
@@ -1462,9 +1463,13 @@ const printBar=()=>`<div class="pbar">${qrSvg(srcURL("print"),"qr")}<div>QR을 �
 const contactBlock=()=>`<div class="contact">${QR_SVG}<div class="t">휴대폰 카메라로 QR을 찍으면 바로 전화가 연결돼요<b>📞 010-3371-8953</b>이현용 매니저<span class="cp">금천미트 가입 시 가입경로상세 - 이현용 기입 시 쿠폰 증정</span></div></div>`;
 
 // ───────────────────────── 전체 / 즐겨찾기 (인쇄) ─────────────────────────
+// 인쇄·이미지에 넣을 종류 (체크한 것만). 이 기기에 기억
+const prCats=()=>{let a=null;try{a=JSON.parse(localStorage.getItem("prcats")||"null")}catch(e){}
+  return Array.isArray(a)?D.cats.filter(c=>a.includes(c)):D.cats.slice()};
+const setPrCats=a=>{try{localStorage.setItem("prcats",JSON.stringify(a))}catch(e){}};
 function viewPrint(v,onlyFav){
-  const f=favs();let secs="",n=0;
-  for(const c of D.cats){
+  const f=favs();let secs="",n=0;const sel=prCats();
+  for(const c of D.cats.filter(c=>sel.includes(c))){
     const x=D.info[c];const ps=x.parts.filter(p=>!onlyFav||f.includes(c+"|"+p));if(!ps.length)continue;n+=ps.length;
     let body;
     if(AM==="sum"){
@@ -1482,14 +1487,19 @@ function viewPrint(v,onlyFav){
   v.innerHTML=`<div class="bar-tools noprint" style="margin-top:4px">
      <div class="seg" id="am"><button data-v="sum">요약 (부위당 한 줄)</button><button data-v="det">등급별 상세</button></div>
      <button class="btn" id="prti">🖼 이미지로 저장</button><button class="btn pri" id="prt"><svg class="i"><use href="#i-print"/></svg>인쇄 (A4)</button></div>
-   <div class="sec-t" style="margin-top:6px">${onlyFav?"★ 즐겨찾기 모아보기":"📋 전체 단가표"}<small>${n?n+"개 부위 · ":""}${dayK(baseDay())} 수집</small>${onlyFav&&f.length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}</div>
+   <div class="card noprint pcsel"><div class="pcsel-h"><b>인쇄·이미지에 넣을 종류</b><span style="flex:1"></span><button class="btn sm" data-pall="1">전체 선택</button><button class="btn sm" data-pall="0">전체 해제</button></div>
+     <div class="pcsel-l">${D.cats.map(c=>`<label class="tgl ${sel.includes(c)?"on":""}"><input type="checkbox" data-pc="${esc(c)}" ${sel.includes(c)?"checked":""}><span class="dot" style="background:${meta(c).c}"></span>${esc(c)}</label>`).join("")}</div></div>
+   <div class="sec-t" style="margin-top:6px">${onlyFav?"★ 즐겨찾기 모아보기":"📋 전체 단가표"}${sel.length<D.cats.length?`<small>${sel.length}개 종류 선택</small>`:""}<small>${n?n+"개 부위 · ":""}${dayK(baseDay())} 수집</small>${onlyFav&&f.length?`<button class="btn favclr noprint" data-favclear>☆ 전체 해제</button>`:""}</div>
    ${onlyFav?"":`<div class="noprint">${contactBlock()}</div>`}<div class="pronly">${printBar()}</div>
-   <div class="prv ${AM} ${colsFor(n)===3?"c3":""}">${secs||`<div class="card empty">${onlyFav?"즐겨찾기한 부위가 없어요.<br>각 종류의 단가표에서 부위 앞의 ☆를 눌러 추가해 보세요.":"데이터가 없습니다"}</div>`}</div>
+   <div class="prv ${AM} ${colsFor(n)===3?"c3":""}">${secs||`<div class="card empty">${!sel.length?"인쇄할 종류를 위에서 하나 이상 체크해 주세요.":onlyFav?"즐겨찾기한 부위가 없어요.<br>각 종류의 단가표에서 부위 앞의 ☆를 눌러 추가해 보세요.":"데이터가 없습니다"}</div>`}</div>
    <div class="note noprint">요약은 부위마다 등급·원산지와 상관없이 가장 싼 값과 가장 비싼 값을 한 줄로 보여줘요. 즐겨찾기는 이 기기(브라우저)에만 저장돼요.</div>`;
   $("#am").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===AM));
   $("#am").onclick=e=>{const b=e.target.closest("button");if(b){AM=b.dataset.v;viewPrint(v,onlyFav)}};
-  $("#prt").onclick=()=>printGate();
-  $("#prti").onclick=()=>printGate(()=>savePriceImages(priceData(D.cats,onlyFav?favs():null,""),onlyFav?"즐겨찾기 모아보기":"전체 단가표"));
+  v.querySelectorAll("[data-pc]").forEach(el=>el.onchange=()=>{setPrCats([...v.querySelectorAll("[data-pc]:checked")].map(i=>i.dataset.pc));viewPrint(v,onlyFav)});
+  v.querySelectorAll("[data-pall]").forEach(b=>b.onclick=()=>{setPrCats(b.dataset.pall==="1"?D.cats.slice():[]);viewPrint(v,onlyFav)});
+  const ttl=(onlyFav?"즐겨찾기 모아보기":"전체 단가표")+(sel.length&&sel.length<D.cats.length&&sel.length<=3?" · "+sel.join("·"):"");
+  $("#prt").onclick=()=>{if(!n){toast("인쇄할 부위가 없어요. 종류를 체크해 주세요");return}printGate()};
+  $("#prti").onclick=()=>{if(!n){toast("저장할 부위가 없어요. 종류를 체크해 주세요");return}printGate(()=>savePriceImages(priceData(sel,onlyFav?favs():null,""),ttl))};
 }
 
 // ───────────────────────── 검색 · 사이드바 ─────────────────────────
