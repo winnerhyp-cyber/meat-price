@@ -589,6 +589,7 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
   .tw{overflow:visible!important}table.pt{width:100%!important;table-layout:fixed}.pt th:first-child,.pt td:first-child{width:15%}.pt td{white-space:normal!important}.mm .bd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:6.5em}
 }
 .pcsel{padding:12px 14px;margin:8px 0}.pcsel-h{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:14px}.pcsel-l{display:flex;flex-wrap:wrap;gap:6px}.pcsel .tgl{font-size:13px;height:auto;padding:7px 11px;gap:6px}.pcsel .tgl input{width:16px;height:16px}.pcsel .dot{width:8px;height:8px;border-radius:50%;display:inline-block}.btn.sm{white-space:nowrap;flex:none;padding:5px 10px;font-size:12.5px;min-height:0;height:auto}
+.colwarn{background:#fff4e5;border:1px solid #f3c27a;color:#7a4b00;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:13.5px;line-height:1.5}.colwarn>b{display:block;margin-bottom:2px}.colwarn ul{margin:4px 0 4px 18px;padding:0}
 </style>
 </head>
 <body>
@@ -3044,6 +3045,14 @@ async function colStatus(){
     else if(full){const ok=full.conclusion==="success";
       h=`<div class="colbig ${ok?"ok":"ng"}"><span class="dotp ${ok?"ok":"ng"}"></span>${ok?"수집 완료":"수집 실패"}</div><div><b>${kst(full.updated_at)}</b>에 ${ok?"끝났어요":"멈췄어요"} (${kst(full.run_started_at||full.created_at,false)} 시작)</div>${ok?"":`<a href="${full.html_url}" target="_blank" rel="noopener">원인 보기</a>`}`}
     else h="수집 기록을 찾지 못했어요";
+    // 수집 점검 결과(status.json)와 오래 멈춘 경우 경고
+    let w="";
+    try{const ss=await (await fetch("status.json?t="+Date.now())).json();
+      if(ss&&ss.ok===false&&ss.problems&&ss.problems.length)w+=`<div class="colwarn"><b>⚠️ ${kst(ss.at)} 수집에서 빠진 게 있어요</b><ul>${ss.problems.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><span>다음 자동 수집 때 다시 받아요. 계속 반복되면 금천미트 사이트가 바뀌었거나 접속이 막혔을 수 있어요.</span></div>`;
+    }catch(e){}
+    if(!act&&full){const hrs=(Date.now()-new Date(full.updated_at))/36e5;
+      if(hrs>14)w+=`<div class="colwarn"><b>⚠️ 마지막 수집이 ${Math.floor(hrs)}시간 전이에요</b><span>자동 수집이 건너뛰어졌을 수 있어요. 아래 <b>지금 전체 수집</b>을 눌러 주세요.</span></div>`}
+    h=w+h;
     h+=`<div class="hint" style="margin:6px 0 0">지금 화면의 단가: ${dayK(baseDay())} 수집분 · 다음 자동 수집: ${nextAuto()}</div>`;
     st.innerHTML=h;COL.busy=!!act;
     go.disabled=COL.busy;go.textContent=COL.busy?"수집이 진행 중이에요":"지금 전체 수집 (약 50분)";
