@@ -142,6 +142,12 @@ jobs:
       - name: Merge results
         run: python merge.py parts
 
+      - name: Check collection (빠진 종류·부위 점검)
+        env:
+          CATS: ${{ needs.plan.outputs.cats }}
+          IN_PARTS: ${{ github.event.inputs.parts }}
+        run: python check.py parts || echo "점검 스크립트 오류 (수집과는 무관)"
+
       - name: Build password-protected page
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
@@ -170,6 +176,7 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           git add _src/latest.json _src/history.json _src/app.html index.html
           if [ -f version.json ]; then git add version.json; fi
+          if [ -f status.json ]; then git add status.json; fi
           if [ -d p ]; then git add -A p; fi
           if [ -f sitemap.xml ]; then git add sitemap.xml; fi
           git add -u
@@ -181,3 +188,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST repos/${{ github.repository }}/pages/builds || true
+
+      - name: Report collection problems (실패로 표시 → 깃허브가 메일로 알려줌)
+        if: ${{ env.COLLECT_PROBLEMS != '' }}
+        run: |
+          echo "::error::수집 문제 - $COLLECT_PROBLEMS"
+          exit 1
