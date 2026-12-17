@@ -596,6 +596,7 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
 .trn i{width:9px;height:9px;border-radius:50%;flex:none}.trs{width:70px;height:22px}
 .trb{position:relative;height:10px;background:linear-gradient(90deg,transparent calc(50% - .5px),#cfc8bf calc(50% - .5px),#cfc8bf calc(50% + .5px),transparent calc(50% + .5px))}
 .trb span{position:absolute;top:0;bottom:0;border-radius:3px;opacity:.85}.trp{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.colwarn.soft{background:#eef4ff;border-color:#b9cdf3;color:#24467a}
 </style>
 </head>
 <body>
@@ -3079,6 +3080,7 @@ async function colStatus(){
     let w="";
     try{const ss=await (await fetch("status.json?t="+Date.now())).json();
       if(ss&&ss.ok===false&&ss.problems&&ss.problems.length)w+=`<div class="colwarn"><b>⚠️ ${kst(ss.at)} 수집에서 빠진 게 있어요</b><ul>${ss.problems.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><span>다음 자동 수집 때 다시 받아요. 계속 반복되면 금천미트 사이트가 바뀌었거나 접속이 막혔을 수 있어요.</span></div>`;
+      if(ss&&ss.warns&&ss.warns.length)w+=`<div class="colwarn soft"><b>ℹ️ 참고</b><ul>${ss.warns.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`;
     }catch(e){}
     if(!act&&full){const hrs=(Date.now()-new Date(full.updated_at))/36e5;
       if(hrs>14)w+=`<div class="colwarn"><b>⚠️ 마지막 수집이 ${Math.floor(hrs)}시간 전이에요</b><span>자동 수집이 건너뛰어졌을 수 있어요. 아래 <b>지금 전체 수집</b>을 눌러 주세요.</span></div>`}
