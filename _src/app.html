@@ -597,6 +597,9 @@ footer.ft .cp{display:block;margin-top:4px;font-size:14.5px;font-weight:800;colo
 .trb{position:relative;height:10px;background:linear-gradient(90deg,transparent calc(50% - .5px),#cfc8bf calc(50% - .5px),#cfc8bf calc(50% + .5px),transparent calc(50% + .5px))}
 .trb span{position:absolute;top:0;bottom:0;border-radius:3px;opacity:.85}.trp{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
 .colwarn.soft{background:#eef4ff;border-color:#b9cdf3;color:#24467a}
+.cw{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cwp{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}.cw0{color:var(--sub);font-size:12.5px}.lr.hd small{font-weight:400;color:var(--sub)}
+.cw .lab{display:none;font-size:11px;color:var(--mute);font-weight:700}
+@media (max-width:700px){.lr .cw{grid-column:1/-1;margin-top:-2px}.cw .lab{display:inline}}
 </style>
 </head>
 <body>
@@ -1316,13 +1319,18 @@ function listRows(c,ps,g,sort){
   items=items.filter(it=>it.r||x.seen.has(it.p+"|"+g));
   if(sort==="asc"||sort==="desc"){items.sort((a,b)=>(a.r?a.r.min_kg:Infinity)-(b.r?b.r.min_kg:Infinity));if(sort==="desc")items.reverse()}
   if(!items.length)return `<div class="card empty">이 조건의 데이터가 없어요.</div>`;
-  const rr=items.filter(i=>i.r),lo=Math.min(...rr.map(i=>i.r.min_kg)),hi=Math.max(...rr.map(i=>i.r.max_kg)),sp=(hi-lo)||1;
-  let last="",o=`<div class="lr hd"><span>부위</span><span>최저가 (원/Kg)</span><span>최고가 (원/Kg)</span><span>가격 범위</span></div>`;
+  // 오른쪽 칸: 지난주(없으면 비교 가능한 가장 이른 날) 최저가와 비교
+  const pv=x.prev,pvL=x.wkx?"지난주 대비":pv?pv.slice(5).replace("-","/")+" 대비":"지난주 대비";
+  const chg=(p,r)=>{if(!r||!pv)return `<span class="cw0">-</span>`;const o=D.dk.get(pv+"|"+K(c,p,g));
+    if(!o||!o.min_kg)return `<span class="cw0">새로 들어옴</span>`;
+    if(r.min_kg===o.min_kg)return `<span class="pb eq">– 변동 없음</span>`;
+    return `<small class="cwp">${won(o.min_kg)} →</small>${badge(pctOf(r.min_kg,o.min_kg))}`};
+  let last="",o=`<div class="lr hd"><span>부위</span><span>최저가 (원/Kg)</span><span>최고가 (원/Kg)</span><span>${pvL} <small>최저가</small></span></div>`;
   items.forEach(({p,r})=>{const gg=grp(c,p);if(sort==="part"&&gg!==last){o+=`<div class="alg">${gg}</div>`;last=gg}
     o+=`<div class="lr"><div class="pn">${starBtn(c,p)}<button class="pl" data-cat="${esc(c)}" data-part="${esc(p)}" data-g="${esc(g)}">${esc(nm(p))}</button>${thinMark(r)}</div>`+
       (r?`<div class="lp"><span class="lab">최저</span>${imgBtn(r,`<b>${won(r.min_kg)}</b>`)}<em>${esc(brandTxt(r,"min"))}</em></div>
         <div class="lp x"><span class="lab">최고</span>${imgBtn(r,`<b>${won(r.max_kg)}</b>`,"max")}<em>${esc(brandTxt(r,"max"))}</em></div>
-        <div class="rb" title="${won(r.min_kg)} ~ ${won(r.max_kg)}"><i style="left:${(r.min_kg-lo)/sp*100}%;width:${Math.max(2,(r.max_kg-r.min_kg)/sp*100)}%"></i></div>`
+        <div class="cw" title="${esc(pvL)} 최저가"><span class="lab">${esc(pvL)}</span>${chg(p,r)}</div>`
       :`<div><span class="so">품절</span></div><div></div><div></div>`)+`</div>`});
   return `<div class="card list">${o}</div>`;
 }
